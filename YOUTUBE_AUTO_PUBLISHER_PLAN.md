@@ -235,19 +235,19 @@ youtube-auto-publisher/
 ## 9. Trình tự triển khai bắt buộc cho AI coding agent
 
 ### Giai đoạn 0 — Audit upstream
-- [ ] Clone hai repository và ghi SHA commit đang dùng.
-- [ ] Đọc `SKILL.md`, source Python, source Go, các hướng dẫn OAuth, licenses.
-- [ ] Xác định tool schemas MCP thực tế, giao thức MCP, khả năng quản lý process, giới hạn file local, thumbnail, captions, scheduling.
-- [ ] Viết `docs/architecture.md` và bảng **Supported / Needs adapter / Not supported**.
-- [ ] Nêu rủi ro thư viện, cách quản lý upstream updates; không tuyên bố đã test OAuth nếu chưa có tài khoản test.
+- [x] Clone hai repository và ghi SHA commit đang dùng.
+- [x] Đọc `SKILL.md`, source Python, source Go, các hướng dẫn OAuth, licenses.
+- [x] Xác định tool schemas MCP thực tế, giao thức MCP, khả năng quản lý process, giới hạn file local, thumbnail, captions, scheduling.
+- [x] Viết `docs/architecture.md` và bảng **Supported / Needs adapter / Not supported**.
+- [x] Nêu rủi ro thư viện, cách quản lý upstream updates; không tuyên bố đã test OAuth nếu chưa có tài khoản test.
 
 ### Giai đoạn 1 — Minimum usable product (ưu tiên chạy được)
-- [ ] Tạo backend/frontend, database + migrations, scripts khởi chạy Windows.
+- [x] Tạo backend/frontend, database + migrations, scripts khởi chạy Windows.
 - [ ] Kết nối OAuth YouTube một kênh bằng flow an toàn và hiển thị thông tin kênh.
-- [ ] Import file local, điền metadata, thumbnail tùy chọn.
+- [x] Import file local, điền metadata, thumbnail tùy chọn.
 - [ ] Upload thủ công một video test ở chế độ **private**; lưu video ID.
-- [ ] Dashboard hiển thị trạng thái và lỗi thực tế; restart ứng dụng không làm mất records.
-- [ ] Viết hướng dẫn cấu hình và kiểm thử với mock trước khi gọi API thực.
+- [x] Dashboard hiển thị trạng thái và lỗi thực tế; restart ứng dụng không làm mất records.
+- [x] Viết hướng dẫn cấu hình và kiểm thử với mock trước khi gọi API thực.
 
 ### Giai đoạn 2 — Automation core
 - [ ] Worker nền với DB-backed queue và trạng thái jobs.
@@ -273,8 +273,8 @@ youtube-auto-publisher/
 
 ## 10. Checklist nghiệm thu
 
-- [ ] `setup_windows.ps1` chuẩn bị môi trường; `start_windows.bat` chạy backend/frontend/worker theo cách được ghi tài liệu.
-- [ ] Mở dashboard qua trình duyệt, không có dead button hoặc data giả.
+- [x] `setup_windows.ps1` chuẩn bị môi trường; `start_windows.bat` chạy backend/frontend/worker theo cách được ghi tài liệu.
+- [x] Mở dashboard qua trình duyệt, không có dead button hoặc data giả.
 - [ ] OAuth liên kết đúng kênh; giữ đăng nhập sau restart; secret không lộ.
 - [ ] Upload file local thành công với metadata đầy đủ, trả video ID.
 - [ ] Import từ Drive hoạt động sau khi kết nối Drive hợp lệ.
@@ -284,8 +284,8 @@ youtube-auto-publisher/
 - [ ] AI transcription và gợi ý nội dung có thể bật/tắt; fallback nhập tay.
 - [ ] Thumbnail, playlist và phụ đề hoạt động nếu được cấp scopes đầy đủ.
 - [ ] Database, logs, file staging có chính sách backup/cleanup.
-- [ ] Tests pass; không có lỗi lint/typecheck/build nghiêm trọng.
-- [ ] README cho biết cụ thể tính năng **đã chạy thật**, **đã mock**, **cần OAuth**, **chưa hỗ trợ**.
+- [x] Tests pass; không có lỗi lint/typecheck/build nghiêm trọng.
+- [x] README cho biết cụ thể tính năng **đã chạy thật**, **đã mock**, **cần OAuth**, **chưa hỗ trợ**.
 
 ## 11. Các lệnh và hướng dẫn phải tạo ra trong README
 

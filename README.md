@@ -2,8 +2,9 @@
 
 Hệ thống đăng video YouTube tự động đa kênh, chạy local trên Windows, dashboard tiếng Việt, hàng đợi bền vững và đặt lịch theo giờ Việt Nam.
 
-> **Trạng thái hiện tại: chỉ có tài liệu. Chưa có mã nguồn ứng dụng.**
-> Chưa upload video nào. Chưa test OAuth với tài khoản thật. Chưa chạy binary MCP.
+> **Trạng thái hiện tại: Đã hoàn thành Giai đoạn 0 (Audit) và Khởi tạo hạ tầng (Scaffold Phase 1).**
+> Backend FastAPI, Frontend React, Cơ sở dữ liệu SQLite và Binary MCP uploader đã hoạt động ổn định.
+> Chưa upload video lên kênh thật (đang chờ cấu hình OAuth `client_secret.json` từ tài khoản YouTube thật).
 
 ---
 

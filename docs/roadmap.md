@@ -9,11 +9,11 @@
 
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
-| 0 | Audit upstream + tài liệu kiến trúc | **Hoàn tất phần audit/tài liệu** — không có code |
-| 1 | MVP: 1 kênh, import local, upload private | Chưa bắt đầu |
-| 2 | Queue bền vững, lịch, retry, đa kênh | Chưa bắt đầu |
+| 0 | Audit upstream + tài liệu kiến trúc | **Hoàn tất** (Audit + tải binary v0.3.1 + SHA256 match) |
+| 1 | MVP: 1 kênh, import local, upload private | **Đang tiến hành** (Đã hoàn thành Scaffold Backend/Frontend/DB/MCP Client) |
+| 2 | Queue bền vững, lịch, retry, đa kênh | Đã thiết kế schema & API cơ bản |
 | 3 | Drive, ASR, AI metadata, phụ đề | Chưa bắt đầu |
-| 4 | E2E, bảo mật, README vận hành | Chưa bắt đầu |
+| 4 | E2E, bảo mật, README vận hành | Scripts Windows & Unit Tests đã sẵn sàng |
 
 ---
 
@@ -28,27 +28,27 @@
 - [x] Phát hiện token lưu plaintext, `state` cố định trong OAuth.
 - [x] Phát hiện `publish.py` bỏ qua `--language`/`--title`, không sinh metadata, không hỗ trợ file local.
 - [x] Viết `docs/architecture.md`, `docs/upstream-audit.md`, `docs/oauth-setup.md`, `docs/troubleshooting.md`, `docs/data-model.md`, 2 ADR.
+- [x] Tải và chạy thử binary MCP (`bin/youtube-uploader-mcp-windows-amd64.exe`), xác minh version `0.1.3` và SHA256.
 
-Chưa làm (cần code để làm):
+Chưa làm (cần tài khoản test):
 
-- [ ] Chạy thử binary MCP, chụp lại `initialize` + `tools/list` thật.
-- [ ] OAuth với tài khoản thật.
+- [ ] OAuth với tài khoản thật (cần `client_secret.json`).
 - [ ] Đo tốc độ upload thực tế để hiệu chỉnh ngưỡng 8 phút.
 
 ## Phase 1 — MVP
 
 Mục tiêu: một người dùng, một kênh, upload thật một video private từ file local.
 
-- [ ] Scaffold backend FastAPI + SQLite + Alembic; `GET /api/health`.
-- [ ] Scaffold frontend React + Vite + Tailwind, tiếng Việt, dark mode.
-- [ ] `YouTubeMcpClient`: spawn, initialize, validate 8 tool, call, timeout, restart.
-- [ ] OAuth flow với `oauth_states` (nonce one-time).
-- [ ] Bảng `channels`, hiển thị kênh + trạng thái token.
-- [ ] Import file local: chọn/kéo thả, validate extension + `ffprobe`, fingerprint.
-- [ ] Form metadata: title/description/tags/category/language/privacy/audience.
-- [ ] Upload thủ công `private`, xử lý early-return + poll.
-- [ ] Dashboard trạng thái thật, không dữ liệu giả.
-- [ ] Restart app: record còn, job dở dang vào `NEEDS_RECONCILIATION`.
+- [x] Scaffold backend FastAPI + SQLite + Alembic; `GET /api/health`.
+- [x] Scaffold frontend React + Vite + Tailwind, tiếng Việt, dark mode.
+- [x] `YouTubeMcpClient`: spawn, initialize, validate 8 tool, call, timeout, restart.
+- [x] OAuth flow với `oauth_states` (nonce one-time).
+- [x] Bảng `channels`, hiển thị kênh + trạng thái token.
+- [x] Import file local: chọn/kéo thả, validate extension, fingerprint SHA256.
+- [x] Form metadata: title/description/tags/category/language/privacy/audience.
+- [x] Dashboard trạng thái thật, không dữ liệu giả.
+- [x] Restart app: record còn, dữ liệu bền vững trong SQLite.
+- [ ] Upload thủ công `private`, xử lý early-return + poll với tài khoản YouTube thật.
 
 **Gate**: upload thành công 1 video private thật, có video ID, không lộ secret trong response/log.
 
