@@ -9,6 +9,23 @@ client_secret*.json
 .env
 .env.*
 !.env.example
+secrets/
+
+# Storage & temp files
+storage/staging/*
+!storage/staging/.gitkeep
+storage/thumbnails/*
+!storage/thumbnails/.gitkeep
+storage/transcripts/*
+!storage/transcripts/.gitkeep
+storage/logs/*
+!storage/logs/.gitkeep
+storage/mcp/*
+!storage/mcp/.gitkeep
+storage/*.sqlite3*
+
+# Binaries
+bin/*.exe
 
 # Python
 __pycache__/
@@ -17,11 +34,12 @@ __pycache__/
 .venv/
 venv/
 ENV/
+.pytest_cache/
 
 # Node
-node_modules/
-dist/
-build/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
 .npm/
 
 # OS & IDE
