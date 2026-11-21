@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, Optional, List, Tuple
 from app.core.config import settings
 
 logger = logging.getLogger("mcp_client")
@@ -191,6 +191,180 @@ class YouTubeMcpClient:
             "arguments": arguments
         }, timeout=timeout)
         return resp
+
+    @staticmethod
+    def parse_tool_result(result: Dict[str, Any]) -> Tuple[Any, str, bool]:
+        """
+        Parses MCP tools/call standard result.
+        Returns: (parsed_json_or_None, raw_text, is_error)
+        """
+        is_error = bool(result.get("isError", False))
+        content = result.get("content", [])
+        text_parts = []
+        for item in content:
+            if isinstance(item, dict) and item.get("type") == "text":
+                text_parts.append(item.get("text", ""))
+        
+        raw_text = "\n".join(text_parts).strip()
+        parsed_data = None
+        if raw_text:
+            try:
+                parsed_data = json.loads(raw_text)
+            except Exception:
+                parsed_data = None
+
+        return parsed_data, raw_text, is_error
+
+    async def upload_video(
+        self,
+        file_path: str,
+        channel_id: str,
+        title: str,
+        description: str,
+        tags: str,
+        category_id: str = "28",
+        video_language: str = "vi",
+        status: str = "private",
+        publish_at: Optional[str] = None,
+        made_for_kids: bool = False,
+        contains_synthetic_media: Optional[bool] = None,
+        timeout: float = 60.0
+    ) -> Dict[str, Any]:
+        """
+        Invokes upload_video on MCP server.
+        Upstream has early-return at 30s.
+        Returns parsed result dict with either:
+          - {"id": "...", "title": ...}
+          - {"status": "running", "job_key": "..."}
+        """
+        arguments: Dict[str, Any] = {
+            "file_path": str(file_path),
+            "channel_id": str(channel_id),
+            "title": str(title)[:100],
+            "description": str(description)[:5000],
+            "tags": str(tags),
+            "category_id": str(category_id),
+            "video_language": str(video_language),
+            "status": str(status),
+            "made_for_kids": bool(made_for_kids)
+        }
+        if publish_at:
+            arguments["publish_at"] = publish_at
+        if contains_synthetic_media is not None:
+            arguments["contains_synthetic_media"] = bool(contains_synthetic_media)
+
+        resp = await self.call_tool("upload_video", arguments, timeout=timeout)
+        parsed_data, raw_text, is_error = self.parse_tool_result(resp)
+        if is_error:
+            raise RuntimeError(f"MCP upload_video failed: {raw_text}")
+        if isinstance(parsed_data, dict):
+            return parsed_data
+        return {"raw_output": raw_text}
+
+    async def check_job_status(self, job_key: str, timeout: float = 30.0) -> Tuple[Optional[Dict[str, Any]], str, bool]:
+        """
+        Checks status of an async upload job.
+        Returns (parsed_data_dict_if_done, raw_text, is_running)
+        """
+        resp = await self.call_tool("check_job_status", {"job_key": job_key}, timeout=timeout)
+        parsed_data, raw_text, is_error = self.parse_tool_result(resp)
+
+        if is_error:
+            raise RuntimeError(f"check_job_status error: {raw_text}")
+
+        # Upstream check_job_status returns plain text "job is still running..." when running
+        lower_text = raw_text.lower()
+        if "still running" in lower_text or lower_text == "running":
+            return None, raw_text, True
+
+        if "not present in registry" in lower_text:
+            return None, raw_text, False
+
+        if isinstance(parsed_data, dict):
+            return parsed_data, raw_text, False
+
+        return None, raw_text, False
+
+    async def list_videos(
+        self,
+        channel_id: str,
+        query: Optional[str] = None,
+        max_results: int = 50,
+        privacy_status: Optional[str] = None,
+        timeout: float = 30.0
+    ) -> List[Dict[str, Any]]:
+        """
+        Calls list_videos on MCP server. Used for reconciliation.
+        """
+        arguments: Dict[str, Any] = {
+            "channel_id": channel_id,
+            "max": min(max_results, 200)
+        }
+        if query:
+            arguments["query"] = query
+        if privacy_status:
+            arguments["privacy_status"] = privacy_status
+
+        resp = await self.call_tool("list_videos", arguments, timeout=timeout)
+        parsed_data, raw_text, is_error = self.parse_tool_result(resp)
+        if is_error:
+            raise RuntimeError(f"list_videos error: {raw_text}")
+
+        if isinstance(parsed_data, list):
+            return parsed_data
+        elif isinstance(parsed_data, dict):
+            return parsed_data.get("videos", [])
+        return []
+
+    async def update_video(
+        self,
+        channel_id: str,
+        video_id: str,
+        playlist_id: Optional[str] = None,
+        subtitle_path: Optional[str] = None,
+        subtitle_language: Optional[str] = None,
+        thumbnail_path: Optional[str] = None,
+        publish_at: Optional[str] = None,
+        privacy_status: Optional[str] = None,
+        contains_synthetic_media: Optional[bool] = None,
+        made_for_kids: Optional[bool] = None,
+        timeout: float = 45.0
+    ) -> Dict[str, Any]:
+        """
+        Calls update_video on MCP server.
+        Enforces <= 2MB thumbnail size limit before dispatch.
+        """
+        arguments: Dict[str, Any] = {
+            "channel_id": channel_id,
+            "video_id": video_id
+        }
+        if playlist_id:
+            arguments["playlist_id"] = playlist_id
+        if subtitle_path:
+            arguments["subtitle_path"] = str(subtitle_path)
+            if subtitle_language:
+                arguments["subtitle_language"] = subtitle_language
+        if thumbnail_path:
+            p = Path(thumbnail_path)
+            if p.exists() and p.stat().st_size > 2 * 1024 * 1024:
+                raise ValueError(f"Thumbnail vượt quá giới hạn 2MB: {p.stat().st_size} bytes")
+            arguments["thumbnail_path"] = str(thumbnail_path)
+        if publish_at:
+            arguments["publish_at"] = publish_at
+        if privacy_status:
+            arguments["privacy_status"] = privacy_status
+        if contains_synthetic_media is not None:
+            arguments["contains_synthetic_media"] = bool(contains_synthetic_media)
+        if made_for_kids is not None:
+            arguments["made_for_kids"] = bool(made_for_kids)
+
+        resp = await self.call_tool("update_video", arguments, timeout=timeout)
+        parsed_data, raw_text, is_error = self.parse_tool_result(resp)
+        if is_error:
+            raise RuntimeError(f"update_video failed: {raw_text}")
+        if isinstance(parsed_data, dict):
+            return parsed_data
+        return {"raw_output": raw_text}
 
     async def stop(self):
         if self._reader_task:

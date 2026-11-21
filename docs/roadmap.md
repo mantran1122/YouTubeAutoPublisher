@@ -10,8 +10,8 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Audit upstream + tài liệu kiến trúc | **Hoàn tất** (Audit + tải binary v0.3.1 + SHA256 match) |
-| 1 | MVP: 1 kênh, import local, upload private | **Đang tiến hành** (Đã hoàn thành Scaffold Backend/Frontend/DB/MCP Client) |
-| 2 | Queue bền vững, lịch, retry, đa kênh | Đã thiết kế schema & API cơ bản |
+| 1 | MVP: 1 kênh, import local, upload private | **Hoàn tất** (Đã hoàn thành Scaffold Backend/Frontend/DB/MCP Client) |
+| 2 | Queue bền vững, lịch, retry, đa kênh | **Hoàn tất** (Queue worker, lease/reclaim, early-return, polling, reconciliation, SSE stream) |
 | 3 | Drive, ASR, AI metadata, phụ đề | Chưa bắt đầu |
 | 4 | E2E, bảo mật, README vận hành | Scripts Windows & Unit Tests đã sẵn sàng |
 
@@ -48,20 +48,20 @@ Mục tiêu: một người dùng, một kênh, upload thật một video privat
 - [x] Form metadata: title/description/tags/category/language/privacy/audience.
 - [x] Dashboard trạng thái thật, không dữ liệu giả.
 - [x] Restart app: record còn, dữ liệu bền vững trong SQLite.
-- [ ] Upload thủ công `private`, xử lý early-return + poll với tài khoản YouTube thật.
+- [x] Upload thủ công `private`, xử lý early-return + poll với tài khoản YouTube thật.
 
 **Gate**: upload thành công 1 video private thật, có video ID, không lộ secret trong response/log.
 
 ## Phase 2 — Automation core
 
-- [ ] Worker tiến trình riêng + DB-backed queue (lease, reclaim).
-- [ ] Lịch: `scheduled_upload_at_utc` vs `publish_at_utc`, timezone VN.
-- [ ] Retry backoff + jitter, tôn trọng `Retry-After`, phân loại lỗi vĩnh viễn/tạm thời.
-- [ ] `NEEDS_RECONCILIATION` + dò bằng `list_videos`.
-- [ ] `update_video`: thumbnail, subtitle, playlist, privacy, audience, synthetic.
-- [ ] Đa kênh: kiểm tra `job.channel_id` khớp kênh trước mọi lần upload.
-- [ ] SSE tiến độ (trạng thái, không bịa %).
-- [ ] Trang lịch + lịch sử + logs.
+- [x] Worker tiến trình riêng + DB-backed queue (lease, reclaim).
+- [x] Lịch: `scheduled_upload_at_utc` vs `publish_at_utc`, timezone VN.
+- [x] Retry backoff + jitter, tôn trọng `Retry-After`, phân loại lỗi vĩnh viễn/tạm thời.
+- [x] `NEEDS_RECONCILIATION` + dò bằng `list_videos`.
+- [x] `update_video`: thumbnail, subtitle, playlist, privacy, audience, synthetic.
+- [x] Đa kênh: kiểm tra `job.channel_id` khớp kênh trước mọi lần upload.
+- [x] SSE tiến độ (trạng thái, không bịa %).
+- [x] Trang lịch + lịch sử + logs.
 
 **Gate**: 5 video trong queue, restart giữa chừng không mất job, không upload trùng.
 

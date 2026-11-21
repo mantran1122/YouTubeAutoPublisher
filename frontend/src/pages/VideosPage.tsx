@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { api } from '../api/client';
 import type { Video, Channel } from '../api/client';
-import { Film, UploadCloud, RefreshCw, Calendar, Edit3, X } from 'lucide-react';
+import { Film, UploadCloud, RefreshCw, Calendar, Edit3, X, Play } from 'lucide-react';
 
 export const VideosPage: React.FC = () => {
   const [videos, setVideos] = useState<Video[]>([]);
@@ -83,6 +83,22 @@ export const VideosPage: React.FC = () => {
       alert('Đã lên lịch thành công');
     } catch (err: any) {
       alert(err.message || 'Lỗi lên lịch đăng');
+    }
+  };
+
+  const handleUploadNowSubmit = async () => {
+    if (!selectedVideo || !scheduleChannelId) {
+      alert('Vui lòng chọn kênh xuất bản');
+      return;
+    }
+    try {
+      await api.uploadVideoNow(selectedVideo.id, Number(scheduleChannelId));
+      setScheduleModalOpen(false);
+      setSelectedVideo(null);
+      await loadData();
+      alert('Đã đưa video vào hàng đợi để tải lên ngay lập tức');
+    } catch (err: any) {
+      alert(err.message || 'Lỗi bắt đầu tải lên');
     }
   };
 
@@ -308,19 +324,29 @@ export const VideosPage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="flex justify-end space-x-3 pt-4 border-t border-slate-200">
+            <div className="flex justify-between items-center pt-4 border-t border-slate-200">
               <button
-                onClick={() => setScheduleModalOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+                type="button"
+                onClick={handleUploadNowSubmit}
+                className="px-3 py-2 text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-lg inline-flex items-center"
               >
-                Hủy bỏ
+                <Play className="w-3.5 h-3.5 mr-1 fill-current" />
+                Đăng ngay
               </button>
-              <button
-                onClick={handleScheduleSubmit}
-                className="px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
-              >
-                Xác nhận lên lịch
-              </button>
+              <div className="flex space-x-2">
+                <button
+                  onClick={() => setScheduleModalOpen(false)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  onClick={handleScheduleSubmit}
+                  className="px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
+                >
+                  Xác nhận lên lịch
+                </button>
+              </div>
             </div>
           </div>
         </div>

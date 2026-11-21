@@ -6,6 +6,7 @@ from app.core.config import settings
 from app.db.session import init_db
 from app.api.router import api_router
 from app.services.youtube.mcp_client import mcp_client
+from app.workers.queue_worker import worker
 
 logging.basicConfig(
     level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO),
@@ -27,9 +28,14 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Hệ thống đã sẵn sàng. Chờ cấu hình client_secret.json để kết nối kênh.")
         
+    # Start background queue worker
+    await worker.start()
+    logger.info("Queue Worker started successfully.")
+
     yield
     
     logger.info("Shutting down DangVideoTuDong Backend...")
+    await worker.stop()
     await mcp_client.stop()
 
 app = FastAPI(

@@ -67,6 +67,9 @@ export interface Job {
   id: number;
   video_id: number;
   channel_id: number;
+  video_title?: string;
+  channel_name?: string;
+  youtube_video_id?: string;
   kind: string;
   status: string;
   priority: number;
@@ -74,6 +77,9 @@ export interface Job {
   publish_at_utc?: string;
   attempts: number;
   max_attempts: number;
+  lease_owner?: string;
+  lease_until?: string;
+  idempotency_key?: string;
   last_error_code?: string;
   last_error_detail?: string;
   created_at: string;
@@ -167,23 +173,73 @@ export const api = {
     return res.json();
   },
 
-  async getJobs(status?: string): Promise<Job[]> {
+  async uploadVideoNow(videoId: number, channelId?: number, priority: number = 1) {
+    const res = await fetch(`${API_BASE}/videos/${videoId}/upload-now`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel_id: channelId, priority }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi kích hoạt tải lên ngay");
+    }
+    return res.json();
+  },
+
+  async getJobs(status?: string, channelId?: number): Promise<Job[]> {
     const query = new URLSearchParams();
     if (status) query.set("status", status);
+    if (channelId) query.set("channel_id", channelId.toString());
     const res = await fetch(`${API_BASE}/jobs?${query.toString()}`);
     if (!res.ok) throw new Error("Lỗi tải danh sách tác vụ");
     return res.json();
   },
 
+  async getJob(id: number): Promise<Job> {
+    const res = await fetch(`${API_BASE}/jobs/${id}`);
+    if (!res.ok) throw new Error("Lỗi tải thông tin chi tiết tác vụ");
+    return res.json();
+  },
+
+  async getJobEvents(jobId: number): Promise<JobEvent[]> {
+    const res = await fetch(`${API_BASE}/jobs/${jobId}/events`);
+    if (!res.ok) throw new Error("Lỗi tải nhật ký sự kiện của tác vụ");
+    return res.json();
+  },
+
+  async runJobNow(id: number) {
+    const res = await fetch(`${API_BASE}/jobs/${id}/run-now`, { method: "POST" });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi kích hoạt chạy tác vụ ngay");
+    }
+    return res.json();
+  },
+
+  async reconcileJob(id: number) {
+    const res = await fetch(`${API_BASE}/jobs/${id}/reconcile`, { method: "POST" });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi yêu cầu đối chiếu tác vụ");
+    }
+    return res.json();
+  },
+
   async retryJob(id: number) {
     const res = await fetch(`${API_BASE}/jobs/${id}/retry`, { method: "POST" });
-    if (!res.ok) throw new Error("Lỗi thử lại tác vụ");
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi thử lại tác vụ");
+    }
     return res.json();
   },
 
   async cancelJob(id: number) {
     const res = await fetch(`${API_BASE}/jobs/${id}/cancel`, { method: "POST" });
-    if (!res.ok) throw new Error("Lỗi hủy tác vụ");
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi hủy tác vụ");
+    }
     return res.json();
   },
 
@@ -202,4 +258,20 @@ export const api = {
     if (!res.ok) throw new Error("Lỗi lưu cấu hình hệ thống");
     return res.json();
   },
+
+  createJobEventSource(onMessage: (data: any) => void): () => void {
+    const es = new EventSource(`${API_BASE}/jobs/stream`);
+    es.onmessage = (event) => {
+      try {
+        const parsed = JSON.parse(event.data);
+        onMessage(parsed);
+      } catch (e) {
+        // Ping or non-json keep-alive
+      }
+    };
+    es.onerror = () => {
+      // Reconnect automatically handled by EventSource
+    };
+    return () => es.close();
+  }
 };

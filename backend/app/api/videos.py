@@ -1,13 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Body
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.db.session import get_db
 from app.models.video import Video
 from app.models.channel import Channel
 from app.models.job import Job
+from app.models.job_event import JobEvent
 from app.schemas.video import VideoResponse, VideoUpdate
 from app.schemas.job import ScheduleUploadRequest, JobResponse
 from app.core.config import settings
+from app.core.timezone import now_utc, to_utc
+from app.services.event_broadcaster import broadcaster
 import hashlib
 import json
 import shutil
@@ -190,8 +193,17 @@ async def schedule_video_upload(video_id: int, payload: ScheduleUploadRequest, d
     if not channel or channel.status != "CONNECTED":
         raise HTTPException(status_code=400, detail="Kênh không tồn tại hoặc chưa kết nối thành công")
 
-    idempotency_raw = f"{video.id}_{channel.id}_{payload.scheduled_upload_at.isoformat()}"
+    upload_utc = to_utc(payload.scheduled_upload_at)
+    publish_utc = to_utc(payload.publish_at) if payload.publish_at else None
+
+    idempotency_raw = f"{video.id}_{channel.id}_{upload_utc.isoformat()}"
     idempotency_key = hashlib.sha256(idempotency_raw.encode()).hexdigest()
+
+    # Check if duplicate job already exists
+    existing_job_res = await db.execute(select(Job).where(Job.idempotency_key == idempotency_key))
+    existing_job = existing_job_res.scalars().first()
+    if existing_job:
+        return {"message": "Tác vụ đã tồn tại trong hàng đợi", "job_id": existing_job.id}
 
     job = Job(
         video_id=video.id,
@@ -199,13 +211,89 @@ async def schedule_video_upload(video_id: int, payload: ScheduleUploadRequest, d
         kind="UPLOAD",
         status="PENDING",
         priority=payload.priority,
-        scheduled_upload_at_utc=payload.scheduled_upload_at,
-        publish_at_utc=payload.publish_at,
+        scheduled_upload_at_utc=upload_utc,
+        publish_at_utc=publish_utc,
         idempotency_key=idempotency_key
     )
     db.add(job)
     video.target_channel_id = channel.id
     video.state = "QUEUED"
+    await db.flush()
+
+    event = JobEvent(
+        job_id=job.id,
+        level="info",
+        event_type="JOB_CREATED",
+        message_redacted=f"Đã lên lịch upload video vào lúc {upload_utc.isoformat()} (UTC)"
+    )
+    db.add(event)
     await db.commit()
+    await db.refresh(job)
+
+    await broadcaster.broadcast("JOB_STATUS_CHANGE", {
+        "job_id": job.id,
+        "status": "PENDING",
+        "action": "SCHEDULED"
+    })
 
     return {"message": "Đã xếp hàng đợi upload", "job_id": job.id}
+
+@router.post("/{video_id}/upload-now")
+async def upload_video_now(
+    video_id: int,
+    channel_id: Optional[int] = Body(None, embed=True),
+    priority: int = Body(1, embed=True),
+    db: AsyncSession = Depends(get_db)
+):
+    """Schedules a video for immediate upload."""
+    res = await db.execute(select(Video).where(Video.id == video_id))
+    video = res.scalars().first()
+    if not video:
+        raise HTTPException(status_code=404, detail="Không tìm thấy video")
+
+    target_ch_id = channel_id or video.target_channel_id
+    if not target_ch_id:
+        raise HTTPException(status_code=400, detail="Vui lòng chọn kênh YouTube để tải lên")
+
+    ch_res = await db.execute(select(Channel).where(Channel.id == target_ch_id))
+    channel = ch_res.scalars().first()
+    if not channel or channel.status != "CONNECTED":
+        raise HTTPException(status_code=400, detail="Kênh không tồn tại hoặc chưa kết nối thành công")
+
+    current_utc = now_utc()
+    idempotency_raw = f"{video.id}_{channel.id}_{current_utc.strftime('%Y%m%d%H%M%S')}"
+    idempotency_key = hashlib.sha256(idempotency_raw.encode()).hexdigest()
+
+    job = Job(
+        video_id=video.id,
+        channel_id=channel.id,
+        kind="UPLOAD",
+        status="PENDING",
+        priority=priority,
+        scheduled_upload_at_utc=current_utc,
+        publish_at_utc=None,
+        next_run_at_utc=current_utc,
+        idempotency_key=idempotency_key
+    )
+    db.add(job)
+    video.target_channel_id = channel.id
+    video.state = "QUEUED"
+    await db.flush()
+
+    event = JobEvent(
+        job_id=job.id,
+        level="info",
+        event_type="JOB_CREATED_NOW",
+        message_redacted="Người dùng kích hoạt đăng video ngay lập tức"
+    )
+    db.add(event)
+    await db.commit()
+    await db.refresh(job)
+
+    await broadcaster.broadcast("JOB_STATUS_CHANGE", {
+        "job_id": job.id,
+        "status": "PENDING",
+        "action": "UPLOAD_NOW"
+    })
+
+    return {"message": "Đã bắt đầu tác vụ đăng video ngay lập tức", "job_id": job.id}
