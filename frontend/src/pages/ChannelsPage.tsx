@@ -63,7 +63,7 @@ export const ChannelsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Kênh YouTube</h1>
           <p className="text-sm text-slate-500 mt-1">Quản lý và cấp quyền OAuth cho các kênh xuất bản video</p>
@@ -82,7 +82,7 @@ export const ChannelsPage: React.FC = () => {
             className="inline-flex items-center px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors disabled:opacity-50"
           >
             <Plus className="w-4 h-4 mr-2" />
-            {connecting ? 'Đang kết nối...' : 'Kết nối kênh mới'}
+            {connecting ? 'Đang kết nối...' : 'Đăng nhập Google'}
           </button>
         </div>
       </div>
@@ -111,7 +111,7 @@ export const ChannelsPage: React.FC = () => {
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
                     <Tv className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                    Chưa có kênh YouTube nào được kết nối. Bấm "Kết nối kênh mới" để bắt đầu.
+                    Chưa có kênh YouTube nào được kết nối. Bấm "Đăng nhập Google" để kết nối kênh.
                   </td>
                 </tr>
               ) : (

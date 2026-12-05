@@ -13,12 +13,31 @@ from app.core.timezone import now_utc, to_utc
 from app.services.event_broadcaster import broadcaster
 import hashlib
 import json
-import shutil
+import re
+import uuid
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 
 router = APIRouter(prefix="/videos", tags=["videos"])
+
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
+
+
+def _sanitize_filename(raw_name: Optional[str]) -> str:
+    """Strips directory components and unsafe characters to prevent path traversal."""
+    base_name = Path(raw_name or "video.mp4").name
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(base_name).stem).strip("._") or "video"
+    ext = Path(base_name).suffix.lower()
+    return f"{stem}{ext}"
+
+
+def _ensure_within_staging(path: Path) -> Path:
+    staging_root = settings.staging_path.resolve()
+    resolved = path.resolve()
+    if not resolved.is_relative_to(staging_root):
+        raise HTTPException(status_code=400, detail="Đường dẫn tệp không hợp lệ")
+    return resolved
 
 def _to_video_response(v: Video) -> VideoResponse:
     try:
@@ -84,40 +103,51 @@ async def import_local_video(
     channel_id: Optional[int] = Form(None),
     db: AsyncSession = Depends(get_db)
 ):
-    # Validate extension
-    filename = file.filename or "video.mp4"
-    ext = Path(filename).suffix.lower()
-    if ext not in [".mp4", ".mov", ".mkv", ".webm"]:
-        raise HTTPException(status_code=400, detail=f"Định dạng video không được hỗ trợ: {ext}. Chỉ chấp nhận mp4, mov, mkv, webm.")
+    # Sanitize filename against path traversal and validate extension
+    safe_filename = _sanitize_filename(file.filename)
+    ext = Path(safe_filename).suffix.lower()
+    if ext not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(status_code=400, detail=f"Định dạng video không được hỗ trợ: {ext or '(không có)'}. Chỉ chấp nhận mp4, mov, mkv, webm.")
 
     settings.staging_path.mkdir(parents=True, exist_ok=True)
-    
-    # Save file to staging and calculate SHA256 in chunk
+
+    # Save file to a unique temporary path inside staging and compute SHA256
     hasher = hashlib.sha256()
-    temp_target = settings.staging_path / f"tmp_{filename}"
+    temp_target = _ensure_within_staging(settings.staging_path / f"tmp_{uuid.uuid4().hex}_{safe_filename}")
     file_size = 0
-    with open(temp_target, "wb") as buffer:
-        while chunk := await file.read(1024 * 1024):  # 1MB chunk
-            hasher.update(chunk)
-            buffer.write(chunk)
-            file_size += len(chunk)
+    try:
+        with open(temp_target, "wb") as buffer:
+            while chunk := await file.read(1024 * 1024):  # 1MB chunk
+                hasher.update(chunk)
+                buffer.write(chunk)
+                file_size += len(chunk)
 
-    fingerprint = hasher.hexdigest()
-    final_filename = f"{fingerprint[:16]}_{filename}"
-    final_path = settings.staging_path / final_filename
+        if file_size == 0:
+            raise HTTPException(status_code=400, detail="Tệp video rỗng (0 bytes).")
 
-    if final_path.exists():
+        fingerprint = hasher.hexdigest()
+        final_filename = f"{fingerprint[:16]}_{safe_filename}"
+        final_path = _ensure_within_staging(settings.staging_path / final_filename)
+
+        # Check if duplicate fingerprint already exists
+        dup_res = await db.execute(select(Video).where(Video.fingerprint == fingerprint))
+        existing_video = dup_res.scalars().first()
+        if existing_video:
+            temp_target.unlink(missing_ok=True)
+            return _to_video_response(existing_video)
+
+        if final_path.exists():
+            temp_target.unlink(missing_ok=True)
+        else:
+            temp_target.rename(final_path)
+    except HTTPException:
         temp_target.unlink(missing_ok=True)
-    else:
-        temp_target.rename(final_path)
+        raise
+    except Exception:
+        temp_target.unlink(missing_ok=True)
+        raise
 
-    # Check if duplicate fingerprint already exists
-    dup_res = await db.execute(select(Video).where(Video.fingerprint == fingerprint))
-    existing_video = dup_res.scalars().first()
-    if existing_video:
-        return _to_video_response(existing_video)
-
-    video_title = title.strip() if title else Path(filename).stem
+    video_title = title.strip() if title and title.strip() else Path(safe_filename).stem
     if len(video_title) > 100:
         video_title = video_title[:100]
 
@@ -188,6 +218,9 @@ async def schedule_video_upload(video_id: int, payload: ScheduleUploadRequest, d
     if not video:
         raise HTTPException(status_code=404, detail="Không tìm thấy video")
 
+    if video.youtube_video_id:
+        raise HTTPException(status_code=400, detail=f"Video này đã được đăng lên YouTube (ID: {video.youtube_video_id}).")
+
     ch_res = await db.execute(select(Channel).where(Channel.id == payload.channel_id))
     channel = ch_res.scalars().first()
     if not channel or channel.status != "CONNECTED":
@@ -195,6 +228,12 @@ async def schedule_video_upload(video_id: int, payload: ScheduleUploadRequest, d
 
     upload_utc = to_utc(payload.scheduled_upload_at)
     publish_utc = to_utc(payload.publish_at) if payload.publish_at else None
+
+    if publish_utc is not None:
+        if publish_utc <= now_utc() + timedelta(minutes=15):
+            raise HTTPException(status_code=400, detail="Thời gian công bố (publish_at) phải lớn hơn hiện tại ít nhất 15 phút.")
+        if publish_utc < upload_utc:
+            raise HTTPException(status_code=400, detail="Thời gian công bố (publish_at) phải sau thời gian bắt đầu upload.")
 
     idempotency_raw = f"{video.id}_{channel.id}_{upload_utc.isoformat()}"
     idempotency_key = hashlib.sha256(idempotency_raw.encode()).hexdigest()
@@ -250,6 +289,9 @@ async def upload_video_now(
     video = res.scalars().first()
     if not video:
         raise HTTPException(status_code=404, detail="Không tìm thấy video")
+
+    if video.youtube_video_id:
+        raise HTTPException(status_code=400, detail=f"Video này đã được đăng lên YouTube (ID: {video.youtube_video_id}).")
 
     target_ch_id = channel_id or video.target_channel_id
     if not target_ch_id:

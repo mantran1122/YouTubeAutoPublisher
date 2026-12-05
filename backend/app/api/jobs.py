@@ -124,7 +124,7 @@ async def run_job_now(job_id: int, db: AsyncSession = Depends(get_db)):
     if not job:
         raise HTTPException(status_code=404, detail="Không tìm thấy job")
 
-    if job.status == "RUNNING":
+    if job.status in ("RUNNING", "RECONCILING"):
         raise HTTPException(status_code=400, detail="Tác vụ đang trong quá trình thực thi")
 
     job.status = "PENDING"
@@ -160,7 +160,7 @@ async def reconcile_job_endpoint(job_id: int, db: AsyncSession = Depends(get_db)
     if not job:
         raise HTTPException(status_code=404, detail="Không tìm thấy job")
 
-    if job.status == "RUNNING":
+    if job.status in ("RUNNING", "RECONCILING"):
         raise HTTPException(status_code=400, detail="Tác vụ đang chạy, không thể đối chiếu lúc này")
 
     job.status = "NEEDS_RECONCILIATION"
@@ -190,7 +190,7 @@ async def retry_job(job_id: int, db: AsyncSession = Depends(get_db)):
     if not job:
         raise HTTPException(status_code=404, detail="Không tìm thấy job")
 
-    if job.status == "RUNNING":
+    if job.status in ("RUNNING", "RECONCILING"):
         raise HTTPException(status_code=400, detail="Tác vụ đang trong quá trình thực thi")
 
     job.status = "PENDING"
@@ -225,7 +225,7 @@ async def cancel_job(job_id: int, db: AsyncSession = Depends(get_db)):
     if not job:
         raise HTTPException(status_code=404, detail="Không tìm thấy job")
 
-    if job.status == "RUNNING":
+    if job.status in ("RUNNING", "RECONCILING"):
         raise HTTPException(status_code=400, detail="Không thể hủy tác vụ đang trong quá trình upload")
 
     job.status = "CANCELLED"

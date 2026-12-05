@@ -137,7 +137,7 @@ class QueueWorker:
         async with async_session_maker() as db:
             query = select(Job).where(
                 or_(
-                    and_(Job.status.in_(["RUNNING", "LEASED"]), Job.lease_until < current_time),
+                    and_(Job.status.in_(["RUNNING", "LEASED", "RECONCILING"]), Job.lease_until < current_time),
                     and_(Job.lease_owner.isnot(None), Job.lease_until < current_time)
                 )
             )
@@ -149,8 +149,8 @@ class QueueWorker:
                 previous_status = job.status
                 previous_owner = job.lease_owner
 
-                if previous_status == "RUNNING":
-                    # Potentially mid-flight upload when process died
+                if previous_status in ("RUNNING", "RECONCILING"):
+                    # Potentially mid-flight upload or reconciliation when process died
                     job.status = "NEEDS_RECONCILIATION"
                     job.lease_owner = None
                     job.lease_until = None
@@ -212,9 +212,11 @@ class QueueWorker:
                 return None
 
             job_id = job.id
+            previous_status = job.status
+            next_status = "RECONCILING" if (previous_status == "NEEDS_RECONCILIATION" or job.kind == "RECONCILE") else "RUNNING"
             job.lease_owner = self.worker_id
             job.lease_until = current_time + timedelta(seconds=self.lease_duration_sec)
-            job.status = "RUNNING"
+            job.status = next_status
             job.attempts += 1
             job.updated_at = current_time
 
@@ -222,14 +224,14 @@ class QueueWorker:
                 job_id=job_id,
                 level="info",
                 event_type="LEASE_ACQUIRED",
-                message_redacted=f"Worker {self.worker_id} đã nhận quyền xử lý (lần thử #{job.attempts})"
+                message_redacted=f"Worker {self.worker_id} đã nhận quyền xử lý [{next_status}] (lần thử #{job.attempts})"
             )
             db.add(event)
             await db.commit()
 
         await broadcaster.broadcast("JOB_STATUS_CHANGE", {
             "job_id": job_id,
-            "status": "RUNNING",
+            "status": next_status,
             "worker_id": self.worker_id
         })
         return job_id
@@ -257,9 +259,16 @@ class QueueWorker:
             await self._fail_job(job_id, "CHANNEL_NOT_FOUND", "Không tìm thấy thông tin kênh liên kết với job.")
             return
 
-        # Pre-flight Check 1: Channel OAuth Status
+        # Pre-flight Check 1: Channel OAuth Status & Channel Match
         if channel.status != "CONNECTED":
             await self._set_job_reauth(job_id, channel.id, f"Kênh {channel.display_name} không ở trạng thái CONNECTED (hiện tại: {channel.status}).")
+            return
+
+        if video.target_channel_id is not None and video.target_channel_id != job.channel_id:
+            await self._fail_job(
+                job_id, "CHANNEL_MISMATCH",
+                f"Kênh đích của job (#{job.channel_id}) không khớp với kênh của video (#{video.target_channel_id}). Hủy để tránh đăng nhầm kênh."
+            )
             return
 
         # Pre-flight Check 2: Idempotency & existing upload check
@@ -271,6 +280,11 @@ class QueueWorker:
             await self._complete_job(job_id, video.id, video.youtube_video_id)
             return
 
+        # If job was flagged for reconciliation, run reconciliation before checking local file
+        if job.status in ("NEEDS_RECONCILIATION", "RECONCILING") or job.kind == "RECONCILE":
+            await self.reconcile_job(job_id, video, channel)
+            return
+
         # Pre-flight Check 3: Video File Existence
         video_path = self._resolve_video_path(video.source_uri)
         if not video_path.exists() or not video_path.is_file():
@@ -278,11 +292,6 @@ class QueueWorker:
                 job_id, "FILE_NOT_FOUND",
                 f"Tệp video không tồn tại trên ổ đĩa: {video_path.name}"
             )
-            return
-
-        # If job was flagged for reconciliation, run reconciliation first
-        if job.status == "NEEDS_RECONCILIATION" or job.kind == "RECONCILE":
-            await self.reconcile_job(job_id, video, channel)
             return
 
         # Run main upload flow
@@ -456,7 +465,7 @@ class QueueWorker:
             for v in videos:
                 v_title = (v.get("title") or v.get("snippet", {}).get("title") or "").strip().lower()
                 v_id = v.get("id") or v.get("videoId")
-                if v_id and (v_title == target_title_norm or target_title_norm in v_title):
+                if v_id and v_title == target_title_norm:
                     matched_video = v
                     break
 

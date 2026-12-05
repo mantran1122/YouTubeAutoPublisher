@@ -8,8 +8,26 @@ import { HistoryPage } from './pages/HistoryPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { api } from './api/client';
 
+const validTabs = ['dashboard', 'channels', 'videos', 'schedule', 'history', 'settings'];
+
+function tabFromPath() {
+  const tab = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  return validTabs.includes(tab) ? tab : 'dashboard';
+}
+
 export function App() {
-  const [currentTab, setCurrentTab] = useState('dashboard');
+  const [currentTab, setCurrentTab] = useState(tabFromPath);
+
+  const selectTab = (tab: string) => {
+    window.history.pushState({}, '', tab === 'dashboard' ? '/' : `/${tab}`);
+    setCurrentTab(tab);
+  };
+
+  useEffect(() => {
+    const handlePopState = () => setCurrentTab(tabFromPath());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [systemStatus, setSystemStatus] = useState({
     healthy: false,
     mcpAvailable: false
@@ -58,7 +76,7 @@ export function App() {
   return (
     <Layout
       currentTab={currentTab}
-      onSelectTab={setCurrentTab}
+      onSelectTab={selectTab}
       systemStatus={systemStatus}
     >
       {renderContent()}

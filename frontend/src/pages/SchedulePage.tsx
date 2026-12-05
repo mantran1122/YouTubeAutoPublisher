@@ -22,7 +22,7 @@ export const SchedulePage: React.FC = () => {
       setLoading(true);
       const data = await api.getJobs();
       // Filter jobs that belong in queue (not completed or cancelled)
-      const queueJobs = data.filter(j => ['PENDING', 'RUNNING', 'LEASED', 'RETRY_WAIT', 'NEEDS_RECONCILIATION'].includes(j.status));
+      const queueJobs = data.filter(j => ['PENDING', 'RUNNING', 'RECONCILING', 'LEASED', 'RETRY_WAIT', 'NEEDS_RECONCILIATION'].includes(j.status));
       setJobs(queueJobs);
     } catch (err) {
       console.error(err);
@@ -74,7 +74,7 @@ export const SchedulePage: React.FC = () => {
   const filteredJobs = jobs.filter(j => {
     if (activeTab === 'ALL') return true;
     if (activeTab === 'PENDING') return j.status === 'PENDING' || j.status === 'LEASED';
-    if (activeTab === 'RUNNING') return j.status === 'RUNNING';
+    if (activeTab === 'RUNNING') return j.status === 'RUNNING' || j.status === 'RECONCILING';
     if (activeTab === 'RETRY_WAIT') return j.status === 'RETRY_WAIT';
     return true;
   });
@@ -127,7 +127,7 @@ export const SchedulePage: React.FC = () => {
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
-          Đang tải lên ({jobs.filter(j => j.status === 'RUNNING').length})
+          Đang tải lên ({jobs.filter(j => j.status === 'RUNNING' || j.status === 'RECONCILING').length})
         </button>
         <button
           onClick={() => setActiveTab('RETRY_WAIT')}

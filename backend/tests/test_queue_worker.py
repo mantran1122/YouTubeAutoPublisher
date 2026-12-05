@@ -294,3 +294,125 @@ async def test_auth_error_marks_reauth_required(sample_video, sample_channel):
         assert j.status == "REAUTH_REQUIRED"
         assert j.last_error_code == "REAUTH_REQUIRED"
         assert ch.status == "REAUTH_REQUIRED"
+
+@pytest.mark.asyncio
+async def test_lease_and_process_needs_reconciliation(sample_video, sample_channel):
+    current = now_utc()
+    async with async_session_maker() as db:
+        job = Job(
+            video_id=sample_video.id,
+            channel_id=sample_channel.id,
+            kind="UPLOAD",
+            status="NEEDS_RECONCILIATION",
+            priority=1,
+            scheduled_upload_at_utc=current - timedelta(minutes=1),
+            idempotency_key=f"idemp_lease_reconcile_{now_utc().timestamp()}"
+        )
+        db.add(job)
+        await db.commit()
+        await db.refresh(job)
+        job_id = job.id
+
+    mock_client = MagicMock()
+    mock_client.upload_video = AsyncMock()
+    mock_client.list_videos = AsyncMock(return_value=[
+        {"id": "yt_reconciled_after_lease_123", "title": "Video Khám Phá Vũ Trụ"}
+    ])
+    mock_client.update_video = AsyncMock(return_value={"status": "ok"})
+
+    worker = QueueWorker(worker_id="reconcile-lease-worker", lease_duration_sec=30, client=mock_client)
+
+    leased_id = await worker.fetch_and_lease_job()
+    assert leased_id == job_id
+
+    async with async_session_maker() as db:
+        j = (await db.execute(select(Job).where(Job.id == job_id))).scalars().first()
+        assert j.status == "RECONCILING"
+
+    await worker.process_job(job_id)
+
+    mock_client.upload_video.assert_not_called()
+    mock_client.list_videos.assert_called_once()
+
+    async with async_session_maker() as db:
+        j = (await db.execute(select(Job).where(Job.id == job_id))).scalars().first()
+        v = (await db.execute(select(Video).where(Video.id == sample_video.id))).scalars().first()
+        assert j.status == "COMPLETED"
+        assert v.youtube_video_id == "yt_reconciled_after_lease_123"
+
+@pytest.mark.asyncio
+async def test_channel_mismatch_fails_safely(sample_video, sample_channel):
+    async with async_session_maker() as db:
+        other_ch = Channel(
+            youtube_channel_id=f"UC_OTHER_{now_utc().timestamp()}",
+            display_name="Kênh Khác",
+            credential_ref=str(settings.mcp_workspace_path),
+            status="CONNECTED"
+        )
+        db.add(other_ch)
+        await db.commit()
+        await db.refresh(other_ch)
+
+        job = Job(
+            video_id=sample_video.id,
+            channel_id=other_ch.id,
+            kind="UPLOAD",
+            status="PENDING",
+            priority=1,
+            scheduled_upload_at_utc=now_utc() - timedelta(minutes=1),
+            idempotency_key=f"idemp_mismatch_{now_utc().timestamp()}"
+        )
+        db.add(job)
+        await db.commit()
+        await db.refresh(job)
+        job_id = job.id
+
+    mock_client = MagicMock()
+    mock_client.upload_video = AsyncMock()
+
+    worker = QueueWorker(worker_id="mismatch-worker", client=mock_client)
+    leased_id = await worker.fetch_and_lease_job()
+    assert leased_id == job_id
+    await worker.process_job(job_id)
+
+    mock_client.upload_video.assert_not_called()
+    async with async_session_maker() as db:
+        j = (await db.execute(select(Job).where(Job.id == job_id))).scalars().first()
+        assert j.status == "FAILED"
+        assert j.last_error_code == "CHANNEL_MISMATCH"
+
+@pytest.mark.asyncio
+async def test_mcp_check_job_status_registry_lost_reconciles(sample_video, sample_channel):
+    from app.services.youtube.mcp_client import YouTubeMcpClient
+    client = YouTubeMcpClient()
+    client.call_tool = AsyncMock(side_effect=[
+        {"content": [{"type": "text", "text": '{"status":"running","job_key":"job_abc"}'}], "isError": False},
+        {"content": [{"type": "text", "text": "job is not present in registry"}], "isError": True},
+        {"content": [{"type": "text", "text": '{"videos":[{"id":"yt_from_registry_loss","title":"Video Khám Phá Vũ Trụ"}]}'}], "isError": False},
+        {"content": [{"type": "text", "text": '{"status":"ok"}'}], "isError": False},
+    ])
+
+    async with async_session_maker() as db:
+        job = Job(
+            video_id=sample_video.id,
+            channel_id=sample_channel.id,
+            kind="UPLOAD",
+            status="RUNNING",
+            priority=1,
+            scheduled_upload_at_utc=now_utc(),
+            idempotency_key=f"idemp_reg_loss_{now_utc().timestamp()}"
+        )
+        db.add(job)
+        await db.commit()
+        await db.refresh(job)
+        job_id = job.id
+
+    worker = QueueWorker(worker_id="reg-loss-worker", client=client, poll_interval_sec=0.01)
+    video_path = settings.staging_path / "test_video.mp4"
+    await worker.execute_upload(job_id, sample_video, sample_channel, video_path)
+
+    async with async_session_maker() as db:
+        j = (await db.execute(select(Job).where(Job.id == job_id))).scalars().first()
+        v = (await db.execute(select(Video).where(Video.id == sample_video.id))).scalars().first()
+        assert j.status == "COMPLETED"
+        assert v.youtube_video_id == "yt_from_registry_loss"

@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional, List, Tuple
 from app.core.config import settings
@@ -62,12 +63,15 @@ class YouTubeMcpClient:
 
             self.working_dir.mkdir(parents=True, exist_ok=True)
             self.client_secret_path.parent.mkdir(parents=True, exist_ok=True)
+            settings.logs_path.mkdir(parents=True, exist_ok=True)
 
             cmd = [
                 str(self.binary_path),
                 "-client_secret_file", str(self.client_secret_path),
                 "-working_dir", str(self.working_dir)
             ]
+            env = os.environ.copy()
+            env["YOUTUBE_UPLOADER_MCP_LOG_DIR"] = str(settings.logs_path)
 
             logger.info(f"Starting MCP server subprocess: {' '.join(cmd)}")
             try:
@@ -75,7 +79,8 @@ class YouTubeMcpClient:
                     *cmd,
                     stdin=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE
+                    stderr=asyncio.subprocess.PIPE,
+                    env=env
                 )
                 self._reader_task = asyncio.create_task(self._read_stdout())
                 
@@ -268,17 +273,19 @@ class YouTubeMcpClient:
         """
         resp = await self.call_tool("check_job_status", {"job_key": job_key}, timeout=timeout)
         parsed_data, raw_text, is_error = self.parse_tool_result(resp)
+        lower_text = raw_text.lower()
+
+        # Upstream check_job_status returns isError=true with "job is not present in registry"
+        # when MCP restarted and lost the in-memory job map. Handle before raising on is_error.
+        if "not present in registry" in lower_text:
+            return None, raw_text, False
 
         if is_error:
             raise RuntimeError(f"check_job_status error: {raw_text}")
 
         # Upstream check_job_status returns plain text "job is still running..." when running
-        lower_text = raw_text.lower()
         if "still running" in lower_text or lower_text == "running":
             return None, raw_text, True
-
-        if "not present in registry" in lower_text:
-            return None, raw_text, False
 
         if isinstance(parsed_data, dict):
             return parsed_data, raw_text, False

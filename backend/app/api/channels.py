@@ -8,12 +8,22 @@ from app.models.oauth_state import OAuthState
 from app.schemas.channel import ChannelResponse
 from app.services.youtube.mcp_client import mcp_client
 from app.core.config import settings
+import json
 import secrets
 from datetime import datetime, timezone, timedelta
+from typing import Optional
+from urllib.parse import urlparse, parse_qs, urlencode, urlunparse, quote
 import logging
 
 logger = logging.getLogger("api.channels")
 router = APIRouter(prefix="/channels", tags=["channels"])
+
+def _replace_url_query_param(url: str, key: str, value: str) -> str:
+    parsed = urlparse(url)
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    query[key] = [value]
+    new_query = urlencode(query, doseq=True)
+    return urlunparse(parsed._replace(query=new_query))
 
 @router.get("", response_model=list[ChannelResponse])
 async def list_channels(db: AsyncSession = Depends(get_db)):
@@ -50,31 +60,46 @@ async def start_oauth(db: AsyncSession = Depends(get_db)):
             if item.get("type") == "text":
                 auth_url = item.get("text", "").strip()
                 break
-        
+
         if not auth_url:
             raise RuntimeError(f"Unexpected response from authenticate: {res}")
 
-        return {"auth_url": auth_url, "nonce": nonce}
+        # Replace upstream hardcoded "state-token" with per-request cryptographic nonce
+        secured_auth_url = _replace_url_query_param(auth_url, "state", nonce)
+        return {"auth_url": secured_auth_url}
     except Exception as e:
         logger.error(f"Error starting OAuth: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Lỗi khởi tạo OAuth: {str(e)}")
 
 @router.get("/oauth/callback")
 async def oauth_callback(
-    code: str = Query(...),
-    state: str = Query(default=""),
+    code: Optional[str] = Query(None),
+    state: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db)
 ):
-    # Verify open nonce
+    frontend_channels_url = f"{settings.FRONTEND_URL.rstrip('/')}/channels"
+
+    if error:
+        return RedirectResponse(url=f"{frontend_channels_url}?status=error&msg={quote(error)}")
+
+    if not code or not state:
+        return RedirectResponse(url=f"{frontend_channels_url}?status=error&msg=missing_code_or_state")
+
+    # Verify exact matching one-time nonce to enforce CSRF & replay protection
     now = datetime.now(timezone.utc)
     res = await db.execute(
-        select(OAuthState).where(OAuthState.used == False, OAuthState.expires_at > now).order_by(OAuthState.created_at.desc())
+        select(OAuthState).where(
+            OAuthState.nonce == state,
+            OAuthState.used == False,
+            OAuthState.expires_at > now
+        )
     )
-    latest_state = res.scalars().first()
-    if not latest_state:
-        return RedirectResponse(url="http://localhost:5173/channels?status=error&msg=invalid_or_expired_state")
+    matched_state = res.scalars().first()
+    if not matched_state:
+        return RedirectResponse(url=f"{frontend_channels_url}?status=error&msg=invalid_or_expired_state")
 
-    latest_state.used = True
+    matched_state.used = True
     await db.commit()
 
     redirect_uri = f"http://{settings.HOST}:{settings.PORT}/api/channels/oauth/callback"
@@ -84,26 +109,30 @@ async def oauth_callback(
             "code": code,
             "redirect_uri": redirect_uri
         })
-        
-        # Token res contains channel info
-        # Check channel in DB
-        # Format might be in content[0].text
-        content_text = ""
-        for item in token_res.get("content", []):
-            if item.get("type") == "text":
-                content_text = item.get("text", "")
-                break
 
-        import json
-        channel_data = {}
-        if content_text:
+        parsed_data, raw_text, is_error = mcp_client.parse_tool_result(token_res)
+        if is_error:
+            raise RuntimeError(raw_text or "Lỗi trao đổi OAuth token")
+
+        channel_data = parsed_data if isinstance(parsed_data, dict) else {}
+        if not channel_data and raw_text:
             try:
-                channel_data = json.loads(content_text)
+                channel_data = json.loads(raw_text)
             except Exception:
-                pass
+                channel_data = {}
 
-        channel_id = channel_data.get("channel_id") or "UNKNOWN_CHANNEL"
-        title = channel_data.get("title") or channel_data.get("display_name") or f"Kênh {channel_id}"
+        # Upstream Go core.Channel JSON fields: id, name, customer_url
+        channel_id = channel_data.get("id") or channel_data.get("channel_id")
+        if not channel_id:
+            raise RuntimeError("Không lấy được YouTube channel ID từ phản hồi OAuth")
+
+        title = (
+            channel_data.get("name")
+            or channel_data.get("title")
+            or channel_data.get("display_name")
+            or f"Kênh {channel_id}"
+        )
+        custom_url = channel_data.get("customer_url") or channel_data.get("custom_url")
 
         # Upsert Channel record
         res_ch = await db.execute(select(Channel).where(Channel.youtube_channel_id == channel_id))
@@ -111,22 +140,24 @@ async def oauth_callback(
         if existing_ch:
             existing_ch.status = "CONNECTED"
             existing_ch.display_name = title
-            existing_ch.last_verified_at = datetime.now(timezone.utc)
+            existing_ch.custom_url = custom_url
+            existing_ch.last_verified_at = now
         else:
             new_ch = Channel(
                 youtube_channel_id=channel_id,
                 display_name=title,
+                custom_url=custom_url,
                 credential_ref=str(settings.mcp_workspace_path),
                 status="CONNECTED",
-                last_verified_at=datetime.now(timezone.utc)
+                last_verified_at=now
             )
             db.add(new_ch)
         await db.commit()
 
-        return RedirectResponse(url="http://localhost:5173/channels?status=success")
+        return RedirectResponse(url=f"{frontend_channels_url}?status=success")
     except Exception as e:
-        logger.error(f"Error handling oauth callback: {e}", exc_info=True)
-        return RedirectResponse(url=f"http://localhost:5173/channels?status=error&msg={str(e)}")
+        logger.error(f"Error handling oauth callback: {e}")
+        return RedirectResponse(url=f"{frontend_channels_url}?status=error&msg={quote(str(e)[:200])}")
 
 @router.delete("/{channel_id}")
 async def disconnect_channel(channel_id: int, db: AsyncSession = Depends(get_db)):
