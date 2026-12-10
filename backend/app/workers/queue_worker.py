@@ -313,18 +313,29 @@ class QueueWorker:
 
     async def execute_upload(self, job_id: int, video: Video, channel: Channel, video_path: Path):
         """Executes upload_video tool and handles early-return or immediate completion."""
+        is_short = (getattr(video, "video_format", "VIDEO") or "VIDEO").upper() == "SHORT"
+        format_label = "Shorts" if is_short else "Video"
         await self.log_event(
             job_id, "info", "UPLOAD_STARTING",
-            f"Bắt đầu tải lên: '{video.title}' ({video_path.name}) lên kênh '{channel.display_name}'"
+            f"Bắt đầu tải lên [{format_label}]: '{video.title}' ({video_path.name}) lên kênh '{channel.display_name}'"
         )
 
         try:
-            # Prepare tags
+            # Prepare tags & description (auto-tag #Shorts when publishing as YouTube Shorts)
             try:
                 tags_list = json.loads(video.tags_json) if video.tags_json else []
-                tags_str = ",".join([str(t).strip() for t in tags_list if str(t).strip()])
             except Exception:
-                tags_str = ""
+                tags_list = []
+
+            clean_tags = [str(t).strip() for t in tags_list if str(t).strip()]
+            upload_description = video.description or ""
+            if is_short:
+                if "shorts" not in [t.lower() for t in clean_tags]:
+                    clean_tags.append("Shorts")
+                if "#shorts" not in video.title.lower() and "#shorts" not in upload_description.lower():
+                    suffix = "\n\n#Shorts" if upload_description.strip() else "#Shorts"
+                    upload_description = (upload_description[: 5000 - len(suffix)] + suffix) if len(upload_description) + len(suffix) > 5000 else (upload_description + suffix)
+            tags_str = ",".join(clean_tags)
 
             # Check publish_at: only if in the future (> 15 minutes from now)
             publish_at_str = None
@@ -341,7 +352,7 @@ class QueueWorker:
                 file_path=str(video_path),
                 channel_id=channel.youtube_channel_id,
                 title=video.title,
-                description=video.description,
+                description=upload_description,
                 tags=tags_str,
                 category_id=video.category_id or "28",
                 video_language=video.language or "vi",

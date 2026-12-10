@@ -1,3 +1,4 @@
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from app.core.config import settings
@@ -38,3 +39,7 @@ async def init_db():
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        cols = (await conn.execute(text("PRAGMA table_info(videos)"))).fetchall()
+        col_names = {row[1] for row in cols}
+        if "video_format" not in col_names:
+            await conn.execute(text("ALTER TABLE videos ADD COLUMN video_format VARCHAR(20) NOT NULL DEFAULT 'VIDEO'"))

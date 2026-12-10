@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Literal
 
 class VideoBase(BaseModel):
     title: str = Field(..., max_length=100)
@@ -11,6 +11,7 @@ class VideoBase(BaseModel):
     audience_made_for_kids: bool = False
     synthetic_content_flag: Optional[bool] = None
     privacy: str = "private"
+    video_format: Literal["VIDEO", "SHORT"] = "VIDEO"
 
 class VideoCreate(VideoBase):
     source_type: str = "LOCAL"
@@ -33,6 +34,7 @@ class VideoUpdate(BaseModel):
     audience_made_for_kids: Optional[bool] = None
     synthetic_content_flag: Optional[bool] = None
     privacy: Optional[str] = None
+    video_format: Optional[Literal["VIDEO", "SHORT"]] = None
     target_channel_id: Optional[int] = None
 
 class VideoResponse(BaseModel):
@@ -54,6 +56,7 @@ class VideoResponse(BaseModel):
     audience_made_for_kids: bool
     synthetic_content_flag: Optional[bool] = None
     privacy: str
+    video_format: Literal["VIDEO", "SHORT"] = "VIDEO"
     thumbnail_path: Optional[str] = None
     transcript_path: Optional[str] = None
     subtitle_path: Optional[str] = None

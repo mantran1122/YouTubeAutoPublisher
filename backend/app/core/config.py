@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     MCP_BINARY_PATH: str = "bin/youtube-uploader-mcp-windows-amd64.exe"
     GOOGLE_CLIENT_SECRET_PATH: str = "secrets/client_secret.json"
+    YOUTUBE_API_MODE: str = "direct"
     
     # Origins allowed for CORS
     CORS_ORIGINS: list[str] = [

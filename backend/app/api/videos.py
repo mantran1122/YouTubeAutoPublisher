@@ -64,6 +64,7 @@ def _to_video_response(v: Video) -> VideoResponse:
         audience_made_for_kids=v.audience_made_for_kids,
         synthetic_content_flag=v.synthetic_content_flag,
         privacy=v.privacy,
+        video_format=(getattr(v, "video_format", None) or "VIDEO"),
         thumbnail_path=v.thumbnail_path,
         transcript_path=v.transcript_path,
         subtitle_path=v.subtitle_path,
@@ -101,8 +102,12 @@ async def import_local_video(
     file: UploadFile = File(...),
     title: Optional[str] = Form(None),
     channel_id: Optional[int] = Form(None),
+    video_format: str = Form("VIDEO"),
     db: AsyncSession = Depends(get_db)
 ):
+    normalized_format = video_format.strip().upper() if video_format else "VIDEO"
+    if normalized_format not in ("VIDEO", "SHORT"):
+        raise HTTPException(status_code=400, detail="Định dạng đăng không hợp lệ. Chỉ chấp nhận VIDEO hoặc SHORT.")
     # Sanitize filename against path traversal and validate extension
     safe_filename = _sanitize_filename(file.filename)
     ext = Path(safe_filename).suffix.lower()
@@ -164,6 +169,7 @@ async def import_local_video(
         language="vi",
         audience_made_for_kids=False,
         privacy="private",
+        video_format=normalized_format,
         target_channel_id=channel_id,
         state="DRAFT"
     )
@@ -204,6 +210,8 @@ async def update_video(video_id: int, payload: VideoUpdate, db: AsyncSession = D
         video.synthetic_content_flag = payload.synthetic_content_flag
     if payload.privacy is not None:
         video.privacy = payload.privacy
+    if payload.video_format is not None:
+        video.video_format = payload.video_format
     if payload.target_channel_id is not None:
         video.target_channel_id = payload.target_channel_id
 

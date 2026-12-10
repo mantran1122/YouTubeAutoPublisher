@@ -25,6 +25,7 @@ class Video(Base):
     audience_made_for_kids = Column(Boolean, nullable=False, default=False)
     synthetic_content_flag = Column(Boolean, nullable=True)
     privacy = Column(String(20), nullable=False, default="private")  # private, unlisted, public
+    video_format = Column(String(20), nullable=False, default="VIDEO")  # VIDEO, SHORT
     
     thumbnail_path = Column(String(500), nullable=True)
     transcript_path = Column(String(500), nullable=True)

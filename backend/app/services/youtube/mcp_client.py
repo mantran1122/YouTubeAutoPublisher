@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, Optional, List, Tuple
 from app.core.config import settings
+from app.services.youtube.direct_client import YouTubeDirectClient
 
 logger = logging.getLogger("mcp_client")
 
@@ -39,9 +40,17 @@ class YouTubeMcpClient:
         self._pending_requests: Dict[int, asyncio.Future] = {}
         self._reader_task: Optional[asyncio.Task] = None
         self._discovered_tools: List[str] = []
+        self._last_error: Optional[str] = None
+        self._direct_client = YouTubeDirectClient(self.client_secret_path, self.working_dir)
+
+    @property
+    def is_direct_mode(self) -> bool:
+        return getattr(settings, "YOUTUBE_API_MODE", "direct").lower() == "direct"
 
     @property
     def is_binary_available(self) -> bool:
+        if self.is_direct_mode:
+            return True
         return self.binary_path.exists() and self.binary_path.is_file()
 
     @property
@@ -49,6 +58,14 @@ class YouTubeMcpClient:
         return self.client_secret_path.exists() and self.client_secret_path.is_file()
 
     async def start(self) -> bool:
+        if self.is_direct_mode:
+            if not self.is_client_secret_available:
+                logger.info(f"Google client_secret.json chưa được cấu hình tại {self.client_secret_path}.")
+                return False
+            self.working_dir.mkdir(parents=True, exist_ok=True)
+            logger.info("YouTube Direct Python API mode enabled.")
+            return True
+
         async with self._lock:
             if self._process and self._process.returncode is None:
                 return True
@@ -88,6 +105,7 @@ class YouTubeMcpClient:
                 await self._initialize()
                 return True
             except Exception as e:
+                self._last_error = str(e)
                 logger.error(f"Failed to start MCP server: {e}", exc_info=True)
                 await self.stop()
                 return False
@@ -186,10 +204,57 @@ class YouTubeMcpClient:
         await self._process.stdin.drain()
 
     async def call_tool(self, name: str, arguments: Dict[str, Any], timeout: float = 60.0) -> Dict[str, Any]:
+        if self.is_direct_mode:
+            if not self.is_client_secret_available:
+                raise RuntimeError(f"Chưa cấu hình client_secret.json tại {self.client_secret_path}")
+            if name == "authenticate":
+                return await self._direct_client.authenticate(arguments["redirect_uri"])
+            if name == "accesstoken":
+                return await self._direct_client.accesstoken(arguments["code"], arguments["redirect_uri"])
+            if name == "upload_video":
+                res = await self._direct_client.upload_video(
+                    file_path=arguments["file_path"],
+                    channel_id=arguments["channel_id"],
+                    title=arguments["title"],
+                    description=arguments["description"],
+                    tags=arguments.get("tags", ""),
+                    category_id=arguments.get("category_id", "28"),
+                    video_language=arguments.get("video_language", "vi"),
+                    status=arguments.get("status", "private"),
+                    publish_at=arguments.get("publish_at"),
+                    made_for_kids=arguments.get("made_for_kids", False),
+                    contains_synthetic_media=arguments.get("contains_synthetic_media"),
+                )
+                return {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}], "isError": False}
+            if name == "list_videos":
+                res = await self._direct_client.list_videos(
+                    channel_id=arguments["channel_id"],
+                    query=arguments.get("query"),
+                    max_results=arguments.get("max", 50),
+                    privacy_status=arguments.get("privacy_status"),
+                )
+                return {"content": [{"type": "text", "text": json.dumps({"videos": res}, ensure_ascii=False)}], "isError": False}
+            if name == "update_video":
+                res = await self._direct_client.update_video(
+                    channel_id=arguments["channel_id"],
+                    video_id=arguments["video_id"],
+                    playlist_id=arguments.get("playlist_id"),
+                    subtitle_path=arguments.get("subtitle_path"),
+                    subtitle_language=arguments.get("subtitle_language"),
+                    thumbnail_path=arguments.get("thumbnail_path"),
+                    publish_at=arguments.get("publish_at"),
+                    privacy_status=arguments.get("privacy_status"),
+                    contains_synthetic_media=arguments.get("contains_synthetic_media"),
+                    made_for_kids=arguments.get("made_for_kids"),
+                )
+                return {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}], "isError": False}
+            raise RuntimeError(f"Unsupported direct tool call: {name}")
+
         if not self._process or self._process.returncode is not None:
             started = await self.start()
             if not started:
-                raise RuntimeError("Failed to auto-start MCP server")
+                detail = f": {self._last_error}" if self._last_error else ""
+                raise RuntimeError(f"Failed to auto-start MCP server{detail}")
 
         resp = await self._send_request("tools/call", {
             "name": name,

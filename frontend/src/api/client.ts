@@ -49,6 +49,7 @@ export interface Video {
   audience_made_for_kids: boolean;
   synthetic_content_flag?: boolean;
   privacy: string;
+  video_format?: 'VIDEO' | 'SHORT';
   target_channel_id?: number;
   youtube_video_id?: string;
   state: string;

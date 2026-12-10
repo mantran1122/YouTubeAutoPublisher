@@ -8,6 +8,7 @@ export const VideosPage: React.FC = () => {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [importFormat, setImportFormat] = useState<'VIDEO' | 'SHORT'>('VIDEO');
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [scheduleDate, setScheduleDate] = useState('');
@@ -40,6 +41,7 @@ export const VideosPage: React.FC = () => {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('title', file.name.replace(/\.[^/.]+$/, ''));
+      formData.append('video_format', importFormat);
       await api.importLocalVideo(formData);
       await loadData();
     } catch (err: any) {
@@ -57,6 +59,7 @@ export const VideosPage: React.FC = () => {
         title: selectedVideo.title,
         description: selectedVideo.description,
         privacy: selectedVideo.privacy,
+        video_format: selectedVideo.video_format || 'VIDEO',
         audience_made_for_kids: selectedVideo.audience_made_for_kids
       });
       setSelectedVideo(null);
@@ -132,6 +135,15 @@ export const VideosPage: React.FC = () => {
             accept=".mp4,.mov,.mkv,.webm"
             className="hidden"
           />
+          <select
+            value={importFormat}
+            onChange={(e) => setImportFormat(e.target.value as 'VIDEO' | 'SHORT')}
+            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 shadow-sm"
+            title="Chọn định dạng khi nhập video"
+          >
+            <option value="VIDEO">Định dạng: Video dài</option>
+            <option value="SHORT">Định dạng: YouTube Shorts</option>
+          </select>
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
@@ -149,6 +161,7 @@ export const VideosPage: React.FC = () => {
             <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700 uppercase">
               <tr>
                 <th className="px-6 py-3">Tiêu đề video</th>
+                <th className="px-6 py-3">Định dạng</th>
                 <th className="px-6 py-3">Dung lượng</th>
                 <th className="px-6 py-3">Quyền riêng tư</th>
                 <th className="px-6 py-3">Trạng thái</th>
@@ -159,7 +172,7 @@ export const VideosPage: React.FC = () => {
             <tbody className="divide-y divide-slate-200">
               {videos.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
                     <Film className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                     Chưa có video nào. Nhấn "Nhập video từ máy" để thêm tệp mp4/mov.
                   </td>
@@ -169,6 +182,15 @@ export const VideosPage: React.FC = () => {
                   <tr key={vid.id} className="hover:bg-slate-50/80">
                     <td className="px-6 py-4 font-medium text-slate-900 max-w-xs truncate">
                       {vid.title}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${
+                        vid.video_format === 'SHORT'
+                          ? 'bg-rose-100 text-rose-700'
+                          : 'bg-indigo-50 text-indigo-700'
+                      }`}>
+                        {vid.video_format === 'SHORT' ? 'Shorts' : 'Video'}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-xs font-mono">{formatBytes(vid.file_size)}</td>
                     <td className="px-6 py-4">
@@ -248,6 +270,17 @@ export const VideosPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
+                  <label className="block text-xs font-medium text-slate-700 uppercase mb-1">Định dạng đăng</label>
+                  <select
+                    value={selectedVideo.video_format || 'VIDEO'}
+                    onChange={(e) => setSelectedVideo({ ...selectedVideo, video_format: e.target.value as 'VIDEO' | 'SHORT' })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                  >
+                    <option value="VIDEO">Video dài (Standard)</option>
+                    <option value="SHORT">YouTube Shorts</option>
+                  </select>
+                </div>
+                <div>
                   <label className="block text-xs font-medium text-slate-700 uppercase mb-1">Quyền riêng tư</label>
                   <select
                     value={selectedVideo.privacy}
@@ -259,17 +292,22 @@ export const VideosPage: React.FC = () => {
                     <option value="public">Public (Công khai)</option>
                   </select>
                 </div>
-                <div className="flex items-center pt-6">
-                  <label className="flex items-center text-sm text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={selectedVideo.audience_made_for_kids}
-                      onChange={(e) => setSelectedVideo({ ...selectedVideo, audience_made_for_kids: e.target.checked })}
-                      className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 mr-2"
-                    />
-                    Nội dung cho trẻ em
-                  </label>
-                </div>
+              </div>
+              {selectedVideo.video_format === 'SHORT' && (
+                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                  Lưu ý YouTube Shorts: video nên có tỉ lệ dọc/vuông (9:16 hoặc 1:1) và thời lượng ≤ 3 phút. Hệ thống sẽ tự gắn <code>#Shorts</code> khi tải lên.
+                </p>
+              )}
+              <div className="flex items-center pt-1">
+                <label className="flex items-center text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedVideo.audience_made_for_kids}
+                    onChange={(e) => setSelectedVideo({ ...selectedVideo, audience_made_for_kids: e.target.checked })}
+                    className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 mr-2"
+                  />
+                  Nội dung cho trẻ em
+                </label>
               </div>
             </div>
             <div className="flex justify-end space-x-3 pt-4 border-t border-slate-200">
