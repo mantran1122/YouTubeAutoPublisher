@@ -57,6 +57,16 @@ class YouTubeMcpClient:
     def is_client_secret_available(self) -> bool:
         return self.client_secret_path.exists() and self.client_secret_path.is_file()
 
+    async def delete_channel_token(self, channel_id: str) -> bool:
+        """Xoá credential OAuth của kênh khỏi máy (chỉ ở chế độ direct)."""
+        if not self.is_direct_mode:
+            return False
+        try:
+            return self._direct_client.delete_token(channel_id)
+        except Exception as e:
+            logger.error(f"Không xoá được token của kênh {channel_id}: {e}")
+            return False
+
     async def start(self) -> bool:
         if self.is_direct_mode:
             if not self.is_client_secret_available:

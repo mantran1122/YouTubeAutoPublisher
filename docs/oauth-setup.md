@@ -115,6 +115,39 @@ Lưu ý:
 | Sensitive scope review | `youtube.force-ssl` + `youtube.upload` có thể bị yêu cầu giải trình nếu mở công khai |
 | Quota API | Mặc định 10.000 unit/ngày; `videos.insert` tốn ~1600 unit ⇒ ~6 upload/ngày. Kiểm tra lại tại thời điểm triển khai, **không hardcode** vào code |
 
+### 7.1 Trang công khai phục vụ Google OAuth verification
+
+App chạy local nên không có website; Google verification vẫn cần domain công khai. Ba trang tĩnh dưới đây
+được deploy lên Vercel (chỉ để làm hồ sơ verification, không chứa backend):
+
+| Trang | File nguồn | URL |
+|---|---|---|
+| Home | `frontend/public/landing.html` | https://you-tube-auto-publisher.vercel.app/ |
+| Privacy Policy | `frontend/public/privacy/index.html` | https://you-tube-auto-publisher.vercel.app/privacy |
+| Terms of Service | `frontend/public/terms/index.html` | https://you-tube-auto-publisher.vercel.app/terms |
+
+Cơ chế:
+
+- `frontend/vercel.json` rewrite `/` → `landing.html`, `/privacy` → `privacy/index.html`, `/terms` → `terms/index.html`.
+- Plugin `rewriteLegalPages` trong `frontend/vite.config.ts` map `/privacy`, `/terms` ở dev và preview,
+  nên kiểm tra được tại máy (`http://localhost:5280/privacy`).
+- Trên Vercel phải đặt **Root Directory = `frontend`** (không có `package.json` ở repo root).
+- Trang chủ local `/` vẫn là dashboard; chỉ trên Vercel `/` mới trả landing.
+
+Điền vào OAuth consent screen (Branding):
+
+| Trường | Giá trị |
+|---|---|
+| Application home page | `https://you-tube-auto-publisher.vercel.app/` |
+| Application privacy policy link | `https://you-tube-auto-publisher.vercel.app/privacy` |
+| Application terms of service link | `https://you-tube-auto-publisher.vercel.app/terms` |
+| Authorized domains | `you-tube-auto-publisher.vercel.app` |
+
+**Ràng buộc nội dung**: chính sách chỉ được hứa những gì code làm thật. Hiện tại
+`DELETE /api/channels/{id}` **xoá file token** trên máy (kiểm bằng `backend/tests/test_channel_disconnect.py`);
+xoá toàn bộ dữ liệu local bằng cách xoá thư mục `storage/`. Không có tài khoản người dùng, không analytics,
+không server thu dữ liệu — nếu tương lai thêm, phải sửa lại `/privacy` trước khi deploy.
+
 ## 8. Checklist trước khi bấm "Kết nối kênh"
 
 - [ ] Đã bật YouTube Data API v3.

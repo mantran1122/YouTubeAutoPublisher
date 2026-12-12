@@ -87,6 +87,17 @@ cd frontend; npm run dev             # http://localhost:5280
 
 Kiểm tra sức khoẻ: `http://127.0.0.1:8010/api/health` (báo cả `ffmpeg_available`, `asr_configured`, `llm_configured`).
 
+Trang công khai (phục vụ Google OAuth verification, HTML tĩnh, không cần đăng nhập):
+
+| Trang | Local | Production |
+|---|---|---|
+| Home | `http://localhost:5280/landing.html` | https://you-tube-auto-publisher.vercel.app/ |
+| Privacy Policy | `http://localhost:5280/privacy` | https://you-tube-auto-publisher.vercel.app/privacy |
+| Terms of Service | `http://localhost:5280/terms` | https://you-tube-auto-publisher.vercel.app/terms |
+
+Nguồn: `frontend/public/landing.html`, `frontend/public/privacy/index.html`, `frontend/public/terms/index.html`.
+Rewrite trên Vercel: `frontend/vercel.json` (Root Directory phải là `frontend`).
+
 ## Bước tiếp theo
 
 Đã xong: Gate Phase 1 (upload private thật), queue chạy thật, ffmpeg, cổng/proxy.

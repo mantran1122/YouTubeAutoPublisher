@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — DangVideoTuDong</title>
+    <meta
+      name="description"
+      content="Privacy Policy for DangVideoTuDong, a local desktop application that uploads a user's own videos to the user's own YouTube channel."
+    />
+    <meta name="robots" content="index,follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root { --brand: #1d4ed8; --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        color: var(--ink); background: var(--bg); line-height: 1.7;
+      }
+      .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+      header.site { background: #fff; border-bottom: 1px solid var(--line); }
+      header.site .wrap { display: flex; align-items: center; gap: 12px; padding: 18px 24px; }
+      header.site img { width: 32px; height: 32px; }
+      .app-name { font-weight: 700; font-size: 18px; }
+      header.site a.home { margin-left: auto; color: var(--brand); text-decoration: none; font-size: 14px; font-weight: 600; }
+      header.site a.home:hover { text-decoration: underline; }
+      main { padding: 40px 0 24px; }
+      h1 { font-size: 32px; margin: 0 0 6px; letter-spacing: -0.02em; }
+      .updated { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+      h2 { font-size: 20px; margin: 36px 0 10px; }
+      h3 { font-size: 16px; margin: 22px 0 6px; }
+      p, li { color: #1f2937; }
+      ul { padding-left: 22px; }
+      li { margin: 6px 0; }
+      code { background: #eef2ff; color: #3730a3; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; background: #fff; }
+      th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+      th { background: #f1f5f9; font-weight: 600; }
+      .callout {
+        background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;
+        padding: 16px 20px; margin: 20px 0; color: #1e3a8a; font-size: 14.5px;
+      }
+      a { color: var(--brand); }
+      footer.site { border-top: 1px solid var(--line); background: #fff; margin-top: 40px; padding: 24px 0 36px; font-size: 14px; color: var(--muted); }
+      footer.site .footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 8px; }
+      footer.site a { color: var(--brand); text-decoration: none; font-weight: 600; }
+      footer.site a:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <img src="/favicon.svg" alt="DangVideoTuDong logo" />
+        <span class="app-name">DangVideoTuDong</span>
+        <a class="home" href="/">← Back to home</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <h1>Privacy Policy</h1>
+        <p class="updated">Effective date: 12 December 2026 · Last updated: 12 December 2026</p>
+
+        <p>
+          This Privacy Policy explains how <strong>DangVideoTuDong</strong> ("the app", "the
+          application") handles information when you use it to publish videos to your own YouTube
+          channel. DangVideoTuDong is a desktop application for Windows, developed by an individual
+          developer ("the developer", "we", "us"). It is not a hosted service.
+        </p>
+
+        <div class="callout">
+          <strong>In short:</strong> the app runs on your computer. Your video files, their metadata and
+          your Google OAuth tokens are stored locally on your machine. We do not operate a server that
+          receives them, we do not create user accounts, we do not use advertising or analytics
+          trackers, and we do not sell or share your data. Data leaves your computer only as direct
+          HTTPS requests from the app to Google's APIs.
+        </div>
+
+        <h2>1. Google APIs and YouTube API Services</h2>
+        <p>
+          DangVideoTuDong uses <strong>Google OAuth 2.0</strong> and <strong>YouTube API Services</strong>
+          (YouTube Data API v3) to act on the YouTube channel that you explicitly authorise. By using
+          the app you also agree to the
+          <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a>, the
+          <a href="https://developers.google.com/youtube/terms/api-services-terms-of-service" rel="noopener">
+            YouTube API Services Terms of Service</a
+          >, and the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.
+        </p>
+
+        <h2>2. Google account access you grant</h2>
+        <p>
+          When you click <em>Connect channel</em>, Google shows a consent screen. The app requests only
+          the following scopes, and each one is used for the purpose listed:
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Scope</th>
+              <th>Why the app needs it</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>youtube.upload</code></td>
+              <td>To upload the video file you selected to your own YouTube channel.</td>
+            </tr>
+            <tr>
+              <td><code>youtube.force-ssl</code></td>
+              <td>
+                To set or update video details for videos this app uploaded: privacy status, thumbnail,
+                subtitles, playlist placement, audience and synthetic-media declarations.
+              </td>
+            </tr>
+            <tr>
+              <td><code>youtube.readonly</code></td>
+              <td>
+                To read your channel's basic information and the list of your uploaded videos, so the app
+                can verify that an upload finished and avoid uploading the same file twice.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The app does not request access to Gmail, Google Drive, Contacts, Calendar or any other Google
+          service through these scopes. It cannot access channels belonging to other people, cannot
+          change your account settings, and does not read comments, messages or viewer data.
+        </p>
+
+        <h2>3. Information the app accesses and processes</h2>
+        <ul>
+          <li>
+            <strong>Channel information</strong>: your YouTube channel ID, channel title, and custom URL
+            (for example <code>@yourname</code>), used to show which channel is connected.
+          </li>
+          <li>
+            <strong>Video list of your own channel</strong>: video IDs, titles and privacy status of
+            videos, read only to confirm upload results and prevent duplicate uploads.
+          </li>
+          <li>
+            <strong>Content you provide</strong>: the video files you import, plus the title, description,
+            tags, category, language, privacy setting and optional thumbnail/subtitle files you enter.
+          </li>
+          <li>
+            <strong>Operational records</strong>: job queue entries, processing logs and timestamps, kept
+            locally so that the queue survives a restart and you can see what happened.
+          </li>
+        </ul>
+        <p>
+          The app does <strong>not</strong> collect: viewer or audience analytics, viewer identities,
+          comments, your Google password, your contacts, or your location. It does not use cookies or
+          tracking pixels, and it contains no advertising SDKs or third-party analytics.
+        </p>
+
+        <h2>4. Where information is stored</h2>
+        <p>
+          All application data is written to files and a database inside the application's own
+          <code>storage</code> folder on the computer where the app is installed:
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Local location</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>SQLite database (channels, video metadata, job queue, job events, settings)</td>
+              <td><code>storage/database.sqlite3</code></td>
+              <td>Running the queue and showing status in the dashboard.</td>
+            </tr>
+            <tr>
+              <td>OAuth credential files per channel (access token + refresh token)</td>
+              <td><code>storage/mcp/token_&lt;channel_id&gt;.json</code></td>
+              <td>Calling Google APIs on your behalf without asking you to sign in again.</td>
+            </tr>
+            <tr>
+              <td>Imported video files awaiting upload</td>
+              <td><code>storage/staging/</code></td>
+              <td>Holding the file until the queue uploads it.</td>
+            </tr>
+            <tr>
+              <td>Thumbnails and subtitles you attach</td>
+              <td><code>storage/thumbnails/</code>, <code>storage/transcripts/</code></td>
+              <td>Uploading them with the video.</td>
+            </tr>
+            <tr>
+              <td>Application logs</td>
+              <td><code>storage/logs/</code></td>
+              <td>Troubleshooting failed uploads.</td>
+            </tr>
+            <tr>
+              <td>OAuth client credentials of the application itself</td>
+              <td><code>secrets/client_secret.json</code></td>
+              <td>Identifying the app to Google. This is not your personal data.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>5. How OAuth tokens are handled</h2>
+        <ul>
+          <li>
+            After you approve access, Google returns an <strong>access token</strong> (short-lived) and a
+            <strong>refresh token</strong> (long-lived). The app stores both in a per-channel JSON file in
+            <code>storage/mcp/</code> so it can upload without asking you to sign in each time.
+          </li>
+          <li>
+            When the access token expires, the app asks Google for a new one using the refresh token and
+            rewrites the file. It never sends your tokens anywhere except to Google's OAuth endpoint.
+          </li>
+          <li>
+            Tokens are stored <strong>as plain text on your local disk</strong>, protected by your Windows
+            user account and file-system permissions. They are not encrypted by the app. Anyone who can
+            read your user profile can read them, so keep your computer account protected and do not copy
+            the <code>storage</code> folder to a shared machine.
+          </li>
+          <li>
+            Tokens are not embedded in log files, API responses or the dashboard.
+          </li>
+        </ul>
+
+        <h2>6. Sharing and disclosure</h2>
+        <p>
+          We do not sell, rent, trade or share your information with third parties. There is no
+          DangVideoTuDong server that your data is uploaded to. The only outbound transfers the app makes
+          are direct HTTPS requests to Google endpoints (OAuth token exchange and YouTube Data API v3) in
+          order to perform the actions you requested. If you enable optional features that call an
+          external speech-to-text or language-model provider, those requests are sent only with the data
+          needed for that feature, using API keys that you supply yourself.
+        </p>
+        <p>
+          We may disclose information if required to do so by law, but because we hold no copy of your
+          data, we have nothing to disclose beyond this document.
+        </p>
+
+        <h2>7. Data retention</h2>
+        <p>
+          Your data stays on your computer until <strong>you</strong> delete it. There is no automatic
+          expiry. Specifically:
+        </p>
+        <ul>
+          <li>Video files in <code>storage/staging/</code> remain until you remove them or delete the folder.</li>
+          <li>Job history and logs remain until you delete them or the folder.</li>
+          <li>
+            OAuth tokens remain until you disconnect the channel in the app, revoke access in your Google
+            Account, or delete the folder.
+          </li>
+        </ul>
+
+        <h2>8. Deleting your data and revoking access</h2>
+        <p>You can remove everything the app stored, at any time, in three ways:</p>
+        <ol>
+          <li>
+            <strong>Disconnect the channel in the app</strong> (<em>Channels</em> page → delete/disconnect).
+            This marks the channel disconnected and <strong>deletes the stored OAuth token file</strong>
+            (including the refresh token) from your disk.
+          </li>
+          <li>
+            <strong>Revoke the app's access in your Google Account</strong> at
+            <a href="https://security.google.com/settings/security/permissions" rel="noopener">
+              https://security.google.com/settings/security/permissions</a
+            >. After revocation, the stored token stops working and the app cannot call Google APIs until
+            you connect again.
+          </li>
+          <li>
+            <strong>Delete the local data folder</strong>. Removing the application's
+            <code>storage</code> directory deletes the database, staged videos, thumbnails, subtitles,
+            logs and all stored tokens in one step. Deleting <code>secrets/client_secret.json</code> as
+            well removes the app's own Google credentials.
+          </li>
+        </ol>
+        <p>
+          Deleting data from the app does not delete videos that were already published to YouTube. Those
+          are managed in <a href="https://studio.youtube.com" rel="noopener">YouTube Studio</a> by you.
+        </p>
+
+        <h2>9. Security</h2>
+        <ul>
+          <li>The local API binds to <code>127.0.0.1</code> only; it is not exposed to your network or the internet.</li>
+          <li>OAuth authorisation uses a single-use, time-limited <code>state</code> nonce to prevent CSRF.</li>
+          <li>Uploaded file names are sanitised and constrained to the staging folder to prevent path traversal.</li>
+          <li>Tokens and the OAuth client secret are excluded from the source repository.</li>
+          <li>All communication with Google uses HTTPS.</li>
+        </ul>
+        <p>
+          No system is perfectly secure. Because the app stores tokens unencrypted on your disk, the
+          security of that data depends on the security of your Windows account and machine.
+        </p>
+
+        <h2>10. Children</h2>
+        <p>
+          The app is a publishing tool intended for channel owners and is not directed to children under
+          13. We do not knowingly collect information from children.
+        </p>
+
+        <h2>11. Google API Services User Data Policy — Limited Use</h2>
+        <p>
+          DangVideoTuDong's use and transfer of information received from Google APIs to any other app
+          will adhere to the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">
+            Google API Services User Data Policy</a
+          >, including the <strong>Limited Use</strong> requirements. In particular:
+        </p>
+        <ul>
+          <li>
+            Google user data is used only to provide the features described in this policy — uploading and
+            managing <em>your own</em> videos on <em>your own</em> channel.
+          </li>
+          <li>Google user data is not transferred to third parties except as necessary to provide those features, as required by law, or with your explicit consent.</li>
+          <li>Google user data is not used for advertising, and is not sold.</li>
+          <li>No human reads your Google user data, except where you ask for support, it is required by law, or it is needed for security purposes.</li>
+        </ul>
+
+        <h2>12. Changes to this policy</h2>
+        <p>
+          If this policy changes, the new version will be published on this page with a new effective
+          date. Material changes will be reflected in the application's release notes.
+        </p>
+
+        <h2>13. Contact</h2>
+        <p>
+          Questions about this policy or about the data the app stores can be sent to
+          <a href="mailto:tmman@nctu.edu.vn">tmman@nctu.edu.vn</a>. Source code and issue tracker:
+          <a href="https://github.com/mantran1122/YouTubeAutoPublisher" rel="noopener">
+            github.com/mantran1122/YouTubeAutoPublisher</a
+          >.
+        </p>
+      </div>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <div class="footer-links">
+          <a href="/">Home</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="mailto:tmman@nctu.edu.vn">Contact</a>
+        </div>
+        <p style="margin: 0">
+          DangVideoTuDong uses YouTube API Services. See the
+          <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a> and the
+          <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

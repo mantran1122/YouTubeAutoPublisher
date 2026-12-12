@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terms of Service — DangVideoTuDong</title>
+    <meta
+      name="description"
+      content="Terms of Service for DangVideoTuDong, a local desktop application that uploads a user's own videos to the user's own YouTube channel."
+    />
+    <meta name="robots" content="index,follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root { --brand: #1d4ed8; --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        color: var(--ink); background: var(--bg); line-height: 1.7;
+      }
+      .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+      header.site { background: #fff; border-bottom: 1px solid var(--line); }
+      header.site .wrap { display: flex; align-items: center; gap: 12px; padding: 18px 24px; }
+      header.site img { width: 32px; height: 32px; }
+      .app-name { font-weight: 700; font-size: 18px; }
+      header.site a.home { margin-left: auto; color: var(--brand); text-decoration: none; font-size: 14px; font-weight: 600; }
+      header.site a.home:hover { text-decoration: underline; }
+      main { padding: 40px 0 24px; }
+      h1 { font-size: 32px; margin: 0 0 6px; letter-spacing: -0.02em; }
+      .updated { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+      h2 { font-size: 20px; margin: 34px 0 10px; }
+      p, li { color: #1f2937; }
+      ul, ol { padding-left: 22px; }
+      li { margin: 6px 0; }
+      code { background: #eef2ff; color: #3730a3; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+      .callout {
+        background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;
+        padding: 16px 20px; margin: 20px 0; color: #1e3a8a; font-size: 14.5px;
+      }
+      a { color: var(--brand); }
+      footer.site { border-top: 1px solid var(--line); background: #fff; margin-top: 40px; padding: 24px 0 36px; font-size: 14px; color: var(--muted); }
+      footer.site .footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 8px; }
+      footer.site a { color: var(--brand); text-decoration: none; font-weight: 600; }
+      footer.site a:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <img src="/favicon.svg" alt="DangVideoTuDong logo" />
+        <span class="app-name">DangVideoTuDong</span>
+        <a class="home" href="/">← Back to home</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <h1>Terms of Service</h1>
+        <p class="updated">Effective date: 12 December 2026 · Last updated: 12 December 2026</p>
+
+        <p>
+          These Terms of Service ("Terms") govern your use of <strong>DangVideoTuDong</strong> ("the app"),
+          a desktop application for Windows that helps a channel owner upload and schedule their own
+          videos on their own YouTube channel. The app is provided by an individual developer ("we", "us").
+        </p>
+
+        <h2>1. Acceptance of the Terms</h2>
+        <p>
+          By installing or using the app, you agree to these Terms. If you do not agree, do not install or
+          use the app. If you use the app on behalf of an organisation, you confirm that you are authorised
+          to accept these Terms for that organisation.
+        </p>
+
+        <h2>2. YouTube and Google terms also apply</h2>
+        <div class="callout">
+          The app uploads content to YouTube using YouTube API Services. You must comply with the
+          <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a>, the
+          <a href="https://developers.google.com/youtube/terms/api-services-terms-of-service" rel="noopener">
+            YouTube API Services Terms of Service</a
+          >, and the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.
+          Your use of YouTube is governed by those documents, not by these Terms. Where these Terms
+          conflict with the YouTube Terms of Service, the YouTube Terms of Service prevail for anything
+          relating to YouTube.
+        </div>
+
+        <h2>3. What the app is, and what it is not</h2>
+        <ul>
+          <li>
+            The app is <strong>local software</strong>. It runs on your own computer and stores its data in
+            a folder on that computer. We do not operate a service that hosts, stores or processes your
+            videos.
+          </li>
+          <li>
+            The app is a <strong>tool</strong>. It acts only on the channel you explicitly authorise, using
+            the permissions you grant through Google Sign-In.
+          </li>
+          <li>
+            The app does <strong>not</strong> create content, does not guarantee that a video will be
+            accepted by YouTube, and does not manage copyright claims, monetisation or channel settings
+            beyond the metadata fields it exposes.
+          </li>
+        </ul>
+
+        <h2>4. Your responsibilities</h2>
+        <ol>
+          <li>
+            <strong>You own or are licensed to publish the content you upload.</strong> You are solely
+            responsible for the videos, thumbnails, subtitles and metadata you submit, and for any
+            third-party rights (copyright, trademarks, music, likeness, privacy) involved.
+          </li>
+          <li>
+            <strong>You upload only to channels you control</strong> and only content you are allowed to
+            publish there.
+          </li>
+          <li>
+            <strong>You comply with YouTube's rules</strong>, including its Community Guidelines, spam
+            policies, disclosure requirements (for example AI-generated or altered content) and
+            requirements about content made for children.
+          </li>
+          <li>
+            <strong>You secure your own machine</strong>. The app stores OAuth tokens as plain text in its
+            <code>storage</code> folder. You are responsible for the security of your Windows account and
+            for not copying that folder to untrusted locations.
+          </li>
+          <li>
+            <strong>You respect API quotas.</strong> YouTube applies daily quota limits per project. The app
+            will report quota errors rather than attempt to circumvent them.
+          </li>
+        </ol>
+
+        <h2>5. Acceptable use</h2>
+        <p>You agree not to use the app to:</p>
+        <ul>
+          <li>upload content you do not have the rights to publish;</li>
+          <li>engage in spam, misleading metadata, clickbait, or repetitive bulk uploading intended to manipulate recommendations;</li>
+          <li>inflate engagement, generate fake interactions, or automate comments, likes or subscriptions;</li>
+          <li>circumvent YouTube quotas, rate limits, reviews or enforcement actions, including by rotating accounts or projects to evade limits;</li>
+          <li>upload malware, illegal content, or content that infringes the rights of others;</li>
+          <li>violate any applicable law or the terms of any service you use the app with.</li>
+        </ul>
+
+        <h2>6. Your Google account and authorisation</h2>
+        <p>
+          The app requests access to your YouTube channel through Google OAuth 2.0. You can review and
+          revoke that access at any time at
+          <a href="https://security.google.com/settings/security/permissions" rel="noopener">
+            https://security.google.com/settings/security/permissions</a
+          >, or by disconnecting the channel inside the app, which deletes the locally stored token. We
+          never receive your Google password. See the
+          <a href="/privacy">Privacy Policy</a> for details on what is stored and where.
+        </p>
+
+        <h2>7. Availability, changes and support</h2>
+        <p>
+          The app is provided free of charge and may be changed, updated or discontinued at any time.
+          Features that depend on Google or YouTube APIs may stop working if those APIs change, if your
+          authorisation is revoked, or if quota limits are reached. We are not obliged to provide support,
+          maintenance or updates, but issues can be reported at
+          <a href="https://github.com/mantran1122/YouTubeAutoPublisher" rel="noopener">
+            github.com/mantran1122/YouTubeAutoPublisher</a
+          >.
+        </p>
+
+        <h2>8. Disclaimer of warranties</h2>
+        <p>
+          The app is provided <strong>"as is" and "as available"</strong>, without warranties of any kind,
+          whether express, implied or statutory, including warranties of merchantability, fitness for a
+          particular purpose, non-infringement, and uninterrupted or error-free operation. You use the app
+          at your own risk.
+        </p>
+
+        <h2>9. Limitation of liability</h2>
+        <p>
+          To the maximum extent permitted by applicable law, we are not liable for any indirect,
+          incidental, special, consequential or punitive damages, or for any loss of data, revenue,
+          profits, channel standing, subscribers or content, arising out of or relating to your use of the
+          app — including failed uploads, duplicated uploads that you did not catch, quota exhaustion,
+          revocation of access by Google, or removal of content by YouTube. Where liability cannot be
+          excluded, it is limited to the amount you paid for the app, which is zero.
+        </p>
+
+        <h2>10. Termination</h2>
+        <p>
+          You may stop using the app and delete it, together with its <code>storage</code> folder, at any
+          time. We may discontinue distribution of the app at any time. Sections 4, 5, 8, 9 and 11 survive
+          termination.
+        </p>
+
+        <h2>11. Governing terms and changes</h2>
+        <p>
+          These Terms may be updated; the current version is always published on this page with its
+          effective date. Continued use after a change means you accept the updated Terms. If any
+          provision is found unenforceable, the remaining provisions stay in effect. Nothing in these
+          Terms limits rights you have under mandatory consumer protection law.
+        </p>
+
+        <h2>12. Contact</h2>
+        <p>
+          Questions about these Terms: <a href="mailto:tmman@nctu.edu.vn">tmman@nctu.edu.vn</a>.
+        </p>
+      </div>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <div class="footer-links">
+          <a href="/">Home</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="mailto:tmman@nctu.edu.vn">Contact</a>
+        </div>
+        <p style="margin: 0">
+          DangVideoTuDong uses YouTube API Services.
+          <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

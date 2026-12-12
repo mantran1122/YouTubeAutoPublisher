@@ -44,6 +44,19 @@ class YouTubeDirectClient:
             raise ValueError("Invalid channel_id")
         return self.working_dir / f"token_{safe_id}.json"
 
+    def delete_token(self, channel_id: str) -> bool:
+        """Xoá token OAuth đã lưu của một kênh (dùng khi ngắt kết nối).
+
+        Đây là chức năng được Privacy Policy cam kết: ngắt kết nối phải xoá
+        credential trên máy, không chỉ đổi trạng thái trong DB.
+        """
+        token_file = self._token_path(channel_id)
+        if token_file.exists():
+            token_file.unlink()
+            logger.info(f"Đã xoá token OAuth lưu trên máy của kênh {channel_id}")
+            return True
+        return False
+
     def _load_credentials(self, channel_id: str) -> Credentials:
         token_file = self._token_path(channel_id)
         if not token_file.exists():

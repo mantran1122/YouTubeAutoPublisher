@@ -165,6 +165,16 @@ async def disconnect_channel(channel_id: int, db: AsyncSession = Depends(get_db)
     channel = res.scalars().first()
     if not channel:
         raise HTTPException(status_code=404, detail="Không tìm thấy kênh")
+
+    # Ngắt kết nối phải xoá credential trên máy, không chỉ đổi trạng thái DB.
+    token_deleted = await mcp_client.delete_channel_token(channel.youtube_channel_id)
+
     channel.status = "DISCONNECTED"
+    channel.credential_ref = ""
     await db.commit()
-    return {"message": "Đã ngắt kết nối kênh", "id": channel_id}
+    logger.info(f"Ngắt kết nối kênh #{channel_id} ({channel.display_name}), xoá token: {token_deleted}")
+    return {
+        "message": "Đã ngắt kết nối kênh và xoá token OAuth lưu trên máy",
+        "id": channel_id,
+        "token_deleted": token_deleted,
+    }

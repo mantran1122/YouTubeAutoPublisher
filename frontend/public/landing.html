@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DangVideoTuDong — YouTube Auto Publisher</title>
+    <meta
+      name="description"
+      content="DangVideoTuDong is a desktop application that helps a channel owner schedule, upload and manage their own videos on their own YouTube channel using the YouTube Data API v3."
+    />
+    <meta name="robots" content="index,follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        --brand: #1d4ed8;
+        --ink: #0f172a;
+        --muted: #475569;
+        --line: #e2e8f0;
+        --bg: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        line-height: 1.65;
+      }
+      .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+      header.site {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      header.site .wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-top: 18px;
+        padding-bottom: 18px;
+      }
+      header.site img { width: 36px; height: 36px; }
+      .app-name { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+      .tag { color: var(--muted); font-size: 14px; }
+      .hero { padding: 56px 0 32px; }
+      .hero h1 { font-size: 38px; line-height: 1.2; margin: 0 0 16px; letter-spacing: -0.02em; }
+      .hero p.lead { font-size: 18px; color: var(--muted); margin: 0; max-width: 70ch; }
+      section { padding: 28px 0; }
+      h2 { font-size: 22px; margin: 0 0 12px; }
+      .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .card h3 { margin: 0 0 6px; font-size: 16px; }
+      .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+      ul.plain { margin: 0; padding-left: 20px; color: var(--muted); }
+      ul.plain li { margin: 6px 0; }
+      code {
+        background: #eef2ff;
+        color: #3730a3;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 13px;
+      }
+      .note {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 12px;
+        padding: 16px 20px;
+        color: #1e3a8a;
+        font-size: 14.5px;
+      }
+      footer.site {
+        border-top: 1px solid var(--line);
+        background: #fff;
+        margin-top: 32px;
+        padding: 28px 0 40px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      footer.site a { color: var(--brand); text-decoration: none; }
+      footer.site a:hover { text-decoration: underline; }
+      .footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 10px; }
+      .footer-links a { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <img src="/favicon.svg" alt="DangVideoTuDong logo" />
+        <div>
+          <div class="app-name">DangVideoTuDong</div>
+          <div class="tag">YouTube Auto Publisher</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <h1>Publish your own videos to your own YouTube channel, on a schedule you control.</h1>
+        <p class="lead">
+          DangVideoTuDong is a desktop application for Windows. It runs on your own computer, lets you
+          import video files you already own, prepare their metadata, queue them, and upload them to
+          the YouTube channel you authorise — privately, publicly, or at a scheduled time.
+        </p>
+      </div>
+
+      <div class="wrap">
+        <section>
+          <h2>What the app does</h2>
+          <div class="grid">
+            <div class="card">
+              <h3>Import local video files</h3>
+              <p>
+                Select an <code>.mp4</code>, <code>.mov</code>, <code>.mkv</code> or <code>.webm</code>
+                file from your computer. The app computes a SHA-256 fingerprint so the same file is not
+                queued twice.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Prepare title, description, tags</h3>
+              <p>
+                Fill in the metadata yourself, or use the optional local helpers (ffmpeg video probe,
+                AI-assisted suggestions) and edit the result before anything is uploaded.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Upload with a persistent queue</h3>
+              <p>
+                Uploads run through a durable local job queue with retries, so restarting the app does
+                not lose a queued job or upload the same video twice.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Schedule in your own time zone</h3>
+              <p>
+                Choose when a video becomes visible. The app converts your local time to UTC for the
+                YouTube API and shows the status of every job.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>How your Google account is used</h2>
+          <p style="color: var(--muted); margin-top: 0">
+            You connect your channel with Google Sign-In. The app requests three YouTube Data API v3
+            scopes, each with a single purpose:
+          </p>
+          <ul class="plain">
+            <li>
+              <code>youtube.upload</code> — to upload the video files you selected to your own channel.
+            </li>
+            <li>
+              <code>youtube.force-ssl</code> — to set the thumbnail, subtitles, playlist and privacy
+              settings of the videos this app uploaded.
+            </li>
+            <li>
+              <code>youtube.readonly</code> — to read back the list of videos on your channel so the app
+              can confirm an upload finished and never publishes the same file twice.
+            </li>
+          </ul>
+          <p style="color: var(--muted)">
+            The app never asks for access to anyone else's channel, and it does not post comments,
+            send messages, or interact with other users on your behalf.
+          </p>
+        </section>
+
+        <section>
+          <h2>Where your data lives</h2>
+          <div class="note">
+            DangVideoTuDong is a local application, not a cloud service. There is no DangVideoTuDong
+            account and no DangVideoTuDong server that receives your videos, your metadata, or your
+            Google credentials. Everything the app stores — including the OAuth token for your
+            channel — is written to a folder on your own computer and leaves your machine only as
+            direct requests to Google's APIs over HTTPS.
+          </div>
+        </section>
+
+        <section>
+          <h2>Getting started</h2>
+          <ul class="plain">
+            <li>Install the app on Windows and start the local dashboard.</li>
+            <li>Open the <em>Channels</em> page and click <em>Connect channel</em>.</li>
+            <li>Sign in with the Google account that owns the YouTube channel, and approve the scopes.</li>
+            <li>Import a video, review the metadata, then upload it or schedule it.</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <div class="footer-links">
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="https://github.com/mantran1122/YouTubeAutoPublisher" rel="noopener">Source code</a>
+          <a href="mailto:tmman@nctu.edu.vn">Contact</a>
+        </div>
+        <p style="margin: 0">
+          DangVideoTuDong uses YouTube API Services. By using this application you also agree to the
+          <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms of Service</a> and the
+          <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.
+        </p>
+        <p style="margin: 8px 0 0">Last updated: 12 December 2026.</p>
+      </div>
+    </footer>
+  </body>
+</html>
