@@ -23,13 +23,16 @@ class Settings(BaseSettings):
     MAX_ASR_MINUTES_PER_VIDEO: int = 60
     
     # Origins allowed for CORS
+    # Lưu ý: frontend gọi API qua proxy /api của Vite nên CORS chỉ là lớp dự phòng.
     CORS_ORIGINS: list[str] = [
+        "http://localhost:5280",
+        "http://127.0.0.1:5280",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:8000",
-        "http://127.0.0.1:8000"
+        "http://127.0.0.1:8000",
     ]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

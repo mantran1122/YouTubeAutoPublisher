@@ -243,14 +243,14 @@ youtube-auto-publisher/
 
 ### Giai đoạn 1 — Minimum usable product (ưu tiên chạy được)
 - [x] Tạo backend/frontend, database + migrations, scripts khởi chạy Windows.
-- [ ] Kết nối OAuth YouTube một kênh bằng flow an toàn và hiển thị thông tin kênh.
+- [x] Kết nối OAuth YouTube một kênh bằng flow an toàn và hiển thị thông tin kênh.
 - [x] Import file local, điền metadata, thumbnail tùy chọn.
-- [ ] Upload thủ công một video test ở chế độ **private**; lưu video ID.
+- [x] Upload thủ công một video test ở chế độ **private**; lưu video ID.
 - [x] Dashboard hiển thị trạng thái và lỗi thực tế; restart ứng dụng không làm mất records.
 - [x] Viết hướng dẫn cấu hình và kiểm thử với mock trước khi gọi API thực.
 
 ### Giai đoạn 2 — Automation core
-- [ ] Worker nền với DB-backed queue và trạng thái jobs.
+- [x] Worker nền với DB-backed queue và trạng thái jobs.
 - [ ] Lịch upload, lịch công bố trên YouTube, phân biệt 2 mốc thời gian.
 - [ ] Retry/backoff, recovery sau restart, dedupe, reauthentication.
 - [ ] `update_video`: thumbnail, captions, playlist, privacy, audience/synthetic flags khi API hỗ trợ.
@@ -267,16 +267,18 @@ youtube-auto-publisher/
 - [ ] E2E test UI: import → edit → schedule → queue → complete (mock provider).
 - [ ] Integration tests cho MCP tool client với mock responses.
 - [ ] Test timezone, token expired, crash, network disconnect, duplicate attempts, invalid Drive link, wrong channel, quota exhaustion.
-- [ ] Kiểm tra không lộ secret, CORS/CSRF phù hợp, upload file validation, schema migration.
+- [x] Kiểm tra không lộ secret, CORS/CSRF phù hợp, upload file validation, schema migration.
 - [ ] README và hướng dẫn Windows từ máy sạch; verify commands, logs, test report.
-- [ ] Nếu có credentials test được cấp rõ ràng, thực hiện một lượt upload PRIVATE và báo cáo URL/video ID; không tự public video để thử.
+- [x] Nếu có credentials test được cấp rõ ràng, thực hiện một lượt upload PRIVATE và báo cáo URL/video ID; không tự public video để thử.
 
 ## 10. Checklist nghiệm thu
 
+> Tick cập nhật **2026-12-12**. Chỉ tick mục đã có bằng chứng chạy thật; chi tiết ở [`docs/test-report.md`](docs/test-report.md).
+
 - [x] `setup_windows.ps1` chuẩn bị môi trường; `start_windows.bat` chạy backend/frontend/worker theo cách được ghi tài liệu.
 - [x] Mở dashboard qua trình duyệt, không có dead button hoặc data giả.
-- [ ] OAuth liên kết đúng kênh; giữ đăng nhập sau restart; secret không lộ.
-- [ ] Upload file local thành công với metadata đầy đủ, trả video ID.
+- [x] OAuth liên kết đúng kênh; giữ đăng nhập sau restart; secret không lộ.
+- [x] Upload file local thành công với metadata đầy đủ, trả video ID.
 - [ ] Import từ Drive hoạt động sau khi kết nối Drive hợp lệ.
 - [ ] Lịch theo giờ Việt Nam chính xác, không nhầm UTC; private schedule làm đúng quy tắc API.
 - [ ] Có thể chuẩn bị nhiều video trong queue; worker không upload trùng sau lỗi.

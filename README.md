@@ -2,9 +2,13 @@
 
 Hệ thống đăng video YouTube tự động đa kênh, chạy local trên Windows, dashboard tiếng Việt, hàng đợi bền vững và đặt lịch theo giờ Việt Nam.
 
-> **Trạng thái hiện tại: Đã hoàn thành Giai đoạn 0 (Audit) và Khởi tạo hạ tầng (Scaffold Phase 1).**
-> Backend FastAPI, Frontend React, Cơ sở dữ liệu SQLite và Binary MCP uploader đã hoạt động ổn định.
-> Chưa upload video lên kênh thật (đang chờ cấu hình OAuth `client_secret.json` từ tài khoản YouTube thật).
+> **Trạng thái hiện tại (2026-12-12):** Phase 0–2 xong phần code; **đã upload video private thật lên kênh YouTube**
+> (video ID `RmU_zpoK55c`, kênh WIND) — Gate Phase 1 **ĐẠT**, bằng chứng ở [`docs/test-report.md`](docs/test-report.md).
+> Phase 3 đã có code (Drive, ASR, AI metadata, ffmpeg) nhưng chưa test với Drive thật và API key thật.
+> 22 unit test pass, `npm run build` OK.
+>
+> **Cổng đang dùng:** backend `8010`, dashboard `5280` (đổi được trong `.env`; máy này `8000`/`5173` đã bị ứng dụng khác chiếm).
+> Chế độ gọi YouTube: `YOUTUBE_API_MODE=direct` (Python Data API v3, không cần binary Go).
 
 ---
 
@@ -67,29 +71,37 @@ git -C external/youtube-uploader-mcp checkout 985d80f9dc717671155415ba6fde7b362a
 | Python 3.12.0 | có |
 | Node 24.16.0 / npm 11.13.0 | có |
 | git | có (cần `http.sslBackend=openssl` để clone) |
-| Go | **chưa có** — dùng binary prebuilt, không build từ source |
-| ffmpeg / ffprobe | **chưa có** — cần cho Phase 3 |
-| Google OAuth client | **chưa có** |
-| API key AI/ASR | **chưa có** |
+| Go | **chưa có** — không cần nếu dùng `YOUTUBE_API_MODE=direct`; chỉ cần khi build MCP từ source |
+| ffmpeg / ffprobe | **có** (ffmpeg 9.1, cài bằng `winget install Gyan.FFmpeg`) |
+| Google OAuth client | **có** — kênh WIND đã kết nối, token ở `storage/mcp/token_<channel_id>.json` |
+| API key AI/ASR | **chưa có** — hệ thống vẫn chạy ở chế độ thủ công |
+
+## Chạy hệ thống
+
+```powershell
+.\scripts\start_windows.bat          # đọc PORT / FRONTEND_PORT từ .env
+# hoặc chạy tay:
+$env:PYTHONPATH="backend"; python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --reload
+cd frontend; npm run dev             # http://localhost:5280
+```
+
+Kiểm tra sức khoẻ: `http://127.0.0.1:8010/api/health` (báo cả `ffmpeg_available`, `asr_configured`, `llm_configured`).
 
 ## Bước tiếp theo
 
-Theo `docs/roadmap.md`, Phase 1 bắt đầu bằng:
+Đã xong: Gate Phase 1 (upload private thật), queue chạy thật, ffmpeg, cổng/proxy.
 
-1. Scaffold backend + frontend + migration.
-2. `YouTubeMcpClient` với `tools/list` validation.
-3. OAuth có nonce one-time.
-4. Import file local + upload private thật.
+Còn lại theo `docs/roadmap.md`:
 
-Trước đó cần người dùng cung cấp:
-
-- `client_secret.json` (Desktop app) của Google Cloud project đã bật YouTube Data API v3.
-- Xác nhận kênh YouTube nào dùng để test (và email nằm trong Test users).
-- Quyết định có dùng Google Drive ngay ở Phase 1 hay để Phase 3.
+1. **Drive thật** — tạo OAuth client riêng có scope `drive.readonly`, test `POST /api/videos/import-drive`.
+2. **ASR/LLM thật** — điền `ASR_API_KEY` / `LLM_API_KEY` trong `.env`, test `/transcribe` và `/generate-metadata`.
+3. **Lịch hẹn & retry** — test `publish_at`, ngắt mạng giữa chừng, đảm bảo không upload trùng.
+4. **update_video** — thumbnail, phụ đề, playlist trên video thật.
+5. **E2E UI** + chính sách backup/cleanup cho `storage/`.
 
 ## Giấy phép & ghi công
 
-Code dự án: chưa có. Tài liệu: nội bộ.
+Code dự án: nội bộ (chưa chọn giấy phép). Tài liệu: nội bộ.
 
 Upstream (MIT):
 

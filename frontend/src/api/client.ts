@@ -1,4 +1,6 @@
-const API_BASE = "http://127.0.0.1:8000/api";
+// Gọi API qua đường dẫn tương đối: Vite dev server proxy /api → backend (xem vite.config.ts).
+// Nhờ vậy đổi cổng backend chỉ cần sửa .env, không phải sửa code frontend.
+const API_BASE = "/api";
 
 export interface KPICounters {
   total_videos: number;

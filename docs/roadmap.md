@@ -1,6 +1,6 @@
 # Roadmap & trạng thái
 
-> Cập nhật: 2026-11-14. Đây là bản đồ thực thi, không phải danh sách mong muốn.
+> Cập nhật: 2026-12-12. Đây là bản đồ thực thi, không phải danh sách mong muốn.
 > Nguyên tắc: mỗi phase phải **chạy được**, có test, rồi mới sang phase sau.
 
 ---
@@ -10,10 +10,12 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Audit upstream + tài liệu kiến trúc | **Hoàn tất** (Audit + tải binary v0.3.1 + SHA256 match) |
-| 1 | MVP: 1 kênh, import local, upload private | **Hoàn tất** (Đã hoàn thành Scaffold Backend/Frontend/DB/MCP Client) |
-| 2 | Queue bền vững, lịch, retry, đa kênh | **Hoàn tất** (Queue worker, lease/reclaim, early-return, polling, reconciliation, SSE stream) |
-| 3 | Drive, ASR, AI metadata, phụ đề | Chưa bắt đầu |
-| 4 | E2E, bảo mật, README vận hành | Scripts Windows & Unit Tests đã sẵn sàng |
+| 1 | MVP: 1 kênh, import local, upload private | **Hoàn tất & đã nghiệm thu** — upload private thật lên kênh WIND 2026-12-12, video ID `RmU_zpoK55c` (đã xoá sau khi ghi bằng chứng) |
+| 2 | Queue bền vững, lịch, retry, đa kênh | **Code xong, nghiệm thu một phần** — đã chạy thật lease → RUNNING → COMPLETED; chưa test lịch hẹn, retry, đa kênh |
+| 3 | Drive, ASR, AI metadata, phụ đề | **Một phần** — code đã có (`f357e4f`), ffmpeg 9.1 đã cài & probe chạy; chưa test Drive thật và chưa có ASR/LLM key |
+| 4 | E2E, bảo mật, README vận hành | **Một phần** — 22 unit test pass, `docs/test-report.md` đã có; thiếu E2E UI, test retry/network, chính sách backup |
+
+> Bằng chứng nghiệm thu: [`docs/test-report.md`](test-report.md).
 
 ---
 
@@ -51,6 +53,7 @@ Mục tiêu: một người dùng, một kênh, upload thật một video privat
 - [x] Upload thủ công `private`, xử lý early-return + poll với tài khoản YouTube thật.
 
 **Gate**: upload thành công 1 video private thật, có video ID, không lộ secret trong response/log.
+→ **ĐẠT 2026-12-12**: video `RmU_zpoK55c` trên kênh WIND, `privacyStatus=private`, job `COMPLETED` sau ~6 giây, log không có token thô. Chi tiết: [`test-report.md`](test-report.md).
 
 ## Phase 2 — Automation core
 
@@ -66,6 +69,10 @@ Mục tiêu: một người dùng, một kênh, upload thật một video privat
 **Gate**: 5 video trong queue, restart giữa chừng không mất job, không upload trùng.
 
 ## Phase 3 — AI & Drive
+
+> Trạng thái 2026-12-12: code đã có trong `f357e4f`, **ffmpeg 9.1 đã cài** (`ffmpeg_available: true`,
+> `/probe` trả về duration/width/height/codec thật). Chưa test với Drive thật (thiếu scope `drive.readonly`)
+> và chưa có ASR/LLM key — fallback thủ công đã xác nhận hoạt động.
 
 - [ ] Drive download (scope `drive.readonly`, client riêng), streaming, giới hạn dung lượng.
 - [ ] ffmpeg: tách audio, chia chunk theo duration thật, offset chính xác.
