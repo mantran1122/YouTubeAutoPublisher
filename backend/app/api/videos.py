@@ -11,6 +11,10 @@ from app.schemas.job import ScheduleUploadRequest, JobResponse
 from app.core.config import settings
 from app.core.timezone import now_utc, to_utc
 from app.services.event_broadcaster import broadcaster
+from app.services.media.ffmpeg_service import probe_video, is_ffprobe_available
+from app.services.ai.asr_service import transcribe_video
+from app.services.ai.metadata_service import generate_metadata_options
+from app.services.drive.drive_service import download_drive_file
 import hashlib
 import json
 import re
@@ -18,6 +22,7 @@ import uuid
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
@@ -156,12 +161,18 @@ async def import_local_video(
     if len(video_title) > 100:
         video_title = video_title[:100]
 
+    probe = await probe_video(final_path)
+
     video = Video(
         source_type="LOCAL",
         source_uri=f"staging/{final_filename}",
         fingerprint=fingerprint,
         file_size=file_size,
-        container=ext.replace(".", ""),
+        duration_sec=probe.duration_sec if probe else None,
+        width=probe.width if probe else None,
+        height=probe.height if probe else None,
+        codec=probe.codec if probe else None,
+        container=(probe.container if probe and probe.container else ext.replace(".", "")),
         title=video_title,
         description="",
         tags_json="[]",
@@ -234,8 +245,13 @@ async def schedule_video_upload(video_id: int, payload: ScheduleUploadRequest, d
     if not channel or channel.status != "CONNECTED":
         raise HTTPException(status_code=400, detail="Kênh không tồn tại hoặc chưa kết nối thành công")
 
-    upload_utc = to_utc(payload.scheduled_upload_at)
-    publish_utc = to_utc(payload.publish_at) if payload.publish_at else None
+    try:
+        target_tz = ZoneInfo(payload.timezone or "Asia/Ho_Chi_Minh")
+    except ZoneInfoNotFoundError:
+        raise HTTPException(status_code=400, detail=f"Múi giờ không hợp lệ: {payload.timezone}")
+
+    upload_utc = to_utc(payload.scheduled_upload_at, default_tz=target_tz)
+    publish_utc = to_utc(payload.publish_at, default_tz=target_tz) if payload.publish_at else None
 
     if publish_utc is not None:
         if publish_utc <= now_utc() + timedelta(minutes=15):
@@ -271,7 +287,7 @@ async def schedule_video_upload(video_id: int, payload: ScheduleUploadRequest, d
         job_id=job.id,
         level="info",
         event_type="JOB_CREATED",
-        message_redacted=f"Đã lên lịch upload video vào lúc {upload_utc.isoformat()} (UTC)"
+        message_redacted=f"Đã lên lịch upload video vào lúc {upload_utc.isoformat()} (UTC, múi giờ chọn: {payload.timezone})"
     )
     db.add(event)
     await db.commit()
@@ -347,3 +363,145 @@ async def upload_video_now(
     })
 
     return {"message": "Đã bắt đầu tác vụ đăng video ngay lập tức", "job_id": job.id}
+
+
+@router.post("/import-drive", response_model=VideoResponse)
+async def import_drive_video(
+    drive_url: str = Body(..., embed=True),
+    title: Optional[str] = Body(None, embed=True),
+    channel_id: Optional[int] = Body(None, embed=True),
+    video_format: str = Body("VIDEO", embed=True),
+    db: AsyncSession = Depends(get_db),
+):
+    normalized_format = (video_format or "VIDEO").strip().upper()
+    if normalized_format not in ("VIDEO", "SHORT"):
+        raise HTTPException(status_code=400, detail="Định dạng đăng không hợp lệ. Chỉ chấp nhận VIDEO hoặc SHORT.")
+
+    try:
+        final_path, fingerprint, file_size, clean_name = await download_drive_file(drive_url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    dup_res = await db.execute(select(Video).where(Video.fingerprint == fingerprint))
+    existing = dup_res.scalars().first()
+    if existing:
+        return _to_video_response(existing)
+
+    probe = await probe_video(final_path)
+    video_title = (title or "").strip() or Path(clean_name).stem
+    video = Video(
+        source_type="DRIVE",
+        source_uri=f"staging/{final_path.name}",
+        fingerprint=fingerprint,
+        file_size=file_size,
+        duration_sec=probe.duration_sec if probe else None,
+        width=probe.width if probe else None,
+        height=probe.height if probe else None,
+        codec=probe.codec if probe else None,
+        container=(probe.container if probe and probe.container else Path(clean_name).suffix.replace(".", "")),
+        title=video_title[:100],
+        description="",
+        tags_json="[]",
+        category_id="28",
+        language="vi",
+        audience_made_for_kids=False,
+        privacy="private",
+        video_format=normalized_format,
+        target_channel_id=channel_id,
+        state="DRAFT",
+    )
+    db.add(video)
+    await db.commit()
+    await db.refresh(video)
+    return _to_video_response(video)
+
+
+@router.post("/{video_id}/probe", response_model=VideoResponse)
+async def probe_existing_video(video_id: int, db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(Video).where(Video.id == video_id))
+    video = res.scalars().first()
+    if not video:
+        raise HTTPException(status_code=404, detail="Không tìm thấy video")
+    if not is_ffprobe_available():
+        raise HTTPException(status_code=400, detail="Chưa cài đặt ffprobe trên máy.")
+
+    file_path = settings.storage_path / video.source_uri
+    probe = await probe_video(file_path)
+    if probe:
+        video.duration_sec = probe.duration_sec
+        video.width = probe.width
+        video.height = probe.height
+        video.codec = probe.codec
+        if probe.container:
+            video.container = probe.container
+        await db.commit()
+        await db.refresh(video)
+    return _to_video_response(video)
+
+
+@router.post("/{video_id}/transcribe")
+async def transcribe_existing_video(
+    video_id: int,
+    language: Optional[str] = Body(None, embed=True),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(Video).where(Video.id == video_id))
+    video = res.scalars().first()
+    if not video:
+        raise HTTPException(status_code=404, detail="Không tìm thấy video")
+
+    file_path = settings.storage_path / video.source_uri
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Không tìm thấy file video trên đĩa.")
+
+    lang = (language or video.language or "vi").strip()
+    try:
+        result = await transcribe_video(
+            video_path=file_path,
+            fingerprint=video.fingerprint,
+            language=lang,
+            duration_sec=video.duration_sec,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi ASR: {e}")
+
+    if not result.get("manual_fallback"):
+        video.transcript_path = result.get("transcript_path")
+        video.subtitle_path = result.get("subtitle_path")
+        video.subtitle_language = lang
+        await db.commit()
+
+    return result
+
+
+@router.post("/{video_id}/generate-metadata")
+async def generate_video_metadata(video_id: int, db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(Video).where(Video.id == video_id))
+    video = res.scalars().first()
+    if not video:
+        raise HTTPException(status_code=404, detail="Không tìm thấy video")
+
+    transcript_text = ""
+    if video.transcript_path:
+        t_path = settings.storage_path / video.transcript_path
+        if t_path.exists():
+            try:
+                transcript_text = json.loads(t_path.read_text(encoding="utf-8")).get("text", "")
+            except Exception:
+                transcript_text = ""
+
+    try:
+        return await generate_metadata_options(
+            title=video.title,
+            fingerprint=video.fingerprint,
+            transcript_text=transcript_text,
+            video_format=getattr(video, "video_format", "VIDEO") or "VIDEO",
+            language=video.language or "vi",
+            duration_sec=video.duration_sec,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi sinh AI metadata: {e}")

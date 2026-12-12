@@ -63,14 +63,16 @@ export const SettingsPage: React.FC = () => {
         <form onSubmit={handleSave} className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Múi giờ đặt lịch</label>
-              <input
-                type="text"
+              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Múi giờ đặt lịch mặc định</label>
+              <select
                 value={settings.timezone}
                 onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50"
-              />
-              <p className="text-xs text-slate-500 mt-1">Mặc định: Asia/Ho_Chi_Minh</p>
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+              >
+                <option value="Asia/Ho_Chi_Minh">Việt Nam (Asia/Ho_Chi_Minh — GMT+7)</option>
+                <option value="Europe/London">Vương quốc Anh / UK (Europe/London — GMT/BST)</option>
+              </select>
+              <p className="text-xs text-slate-500 mt-1">Áp dụng làm múi giờ mặc định khi mở hộp thoại lên lịch</p>
             </div>
 
             <div>

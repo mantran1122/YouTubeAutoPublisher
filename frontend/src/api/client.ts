@@ -151,6 +151,43 @@ export const api = {
     return res.json();
   },
 
+  async importDriveVideo(payload: { drive_url: string; title?: string; video_format?: 'VIDEO' | 'SHORT' }): Promise<Video> {
+    const res = await fetch(`${API_BASE}/videos/import-drive`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi tải video từ Google Drive");
+    }
+    return res.json();
+  },
+
+  async transcribeVideo(id: number, language?: string) {
+    const res = await fetch(`${API_BASE}/videos/${id}/transcribe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi tạo phụ đề ASR");
+    }
+    return res.json();
+  },
+
+  async generateMetadata(id: number) {
+    const res = await fetch(`${API_BASE}/videos/${id}/generate-metadata`, {
+      method: "POST",
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Lỗi gợi ý metadata");
+    }
+    return res.json();
+  },
+
   async updateVideo(id: number, data: Partial<Video>): Promise<Video> {
     const res = await fetch(`${API_BASE}/videos/${id}`, {
       method: "PATCH",
@@ -161,7 +198,7 @@ export const api = {
     return res.json();
   },
 
-  async scheduleVideo(id: number, payload: { channel_id: number; scheduled_upload_at: string; publish_at?: string; priority?: number }) {
+  async scheduleVideo(id: number, payload: { channel_id: number; scheduled_upload_at: string; publish_at?: string; priority?: number; timezone?: string }) {
     const res = await fetch(`${API_BASE}/videos/${id}/schedule`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

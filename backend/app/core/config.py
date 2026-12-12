@@ -12,6 +12,15 @@ class Settings(BaseSettings):
     MCP_BINARY_PATH: str = "bin/youtube-uploader-mcp-windows-amd64.exe"
     GOOGLE_CLIENT_SECRET_PATH: str = "secrets/client_secret.json"
     YOUTUBE_API_MODE: str = "direct"
+
+    # Phase 3: Drive, ASR & AI Metadata (optional — manual fallback works without keys)
+    ASR_PROVIDER: str = "none"  # none, fireworks, deepgram
+    ASR_API_KEY: str = ""
+    LLM_PROVIDER: str = "none"  # none, openai, fireworks, gemini
+    LLM_API_KEY: str = ""
+    LLM_MODEL: str = ""
+    MAX_DRIVE_DOWNLOAD_MB: int = 2048
+    MAX_ASR_MINUTES_PER_VIDEO: int = 60
     
     # Origins allowed for CORS
     CORS_ORIGINS: list[str] = [

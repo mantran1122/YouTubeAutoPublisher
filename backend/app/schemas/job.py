@@ -43,3 +43,4 @@ class ScheduleUploadRequest(BaseModel):
     scheduled_upload_at: datetime
     publish_at: Optional[datetime] = None
     priority: int = 10
+    timezone: str = "Asia/Ho_Chi_Minh"

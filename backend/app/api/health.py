@@ -30,6 +30,10 @@ async def health_check(db: AsyncSession = Depends(get_db)):
         "database_connected": db_ok,
         "mcp_binary_installed": mcp_client.is_binary_available,
         "client_secret_configured": mcp_client.is_client_secret_available,
+        "ffmpeg_available": shutil.which("ffmpeg") is not None,
+        "ffprobe_available": shutil.which("ffprobe") is not None,
+        "asr_configured": bool(settings.ASR_API_KEY and settings.ASR_PROVIDER != "none"),
+        "llm_configured": bool(settings.LLM_API_KEY and settings.LLM_PROVIDER != "none"),
         "timezone": settings.TIMEZONE,
         "storage": {
             "free_disk_gb": free_gb,

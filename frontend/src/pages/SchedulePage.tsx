@@ -16,6 +16,7 @@ export const SchedulePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'RUNNING' | 'RETRY_WAIT'>('ALL');
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [displayTimezone, setDisplayTimezone] = useState<'Asia/Ho_Chi_Minh' | 'Europe/London'>('Asia/Ho_Chi_Minh');
 
   const loadJobs = async () => {
     try {
@@ -84,9 +85,20 @@ export const SchedulePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Hàng đợi & Lịch xuất bản</h1>
-          <p className="text-sm text-slate-500 mt-1">Điều phối tác vụ tải lên YouTube tự động theo múi giờ Việt Nam</p>
+          <p className="text-sm text-slate-500 mt-1">
+            Điều phối tác vụ tải lên YouTube tự động ({displayTimezone === 'Europe/London' ? 'Giờ UK — Europe/London' : 'Giờ Việt Nam — GMT+7'})
+          </p>
         </div>
         <div className="flex items-center space-x-2">
+          <select
+            value={displayTimezone}
+            onChange={(e) => setDisplayTimezone(e.target.value as 'Asia/Ho_Chi_Minh' | 'Europe/London')}
+            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 shadow-sm"
+            title="Chọn múi giờ hiển thị"
+          >
+            <option value="Asia/Ho_Chi_Minh">Múi giờ: Việt Nam (GMT+7)</option>
+            <option value="Europe/London">Múi giờ: UK (GMT/BST)</option>
+          </select>
           <button
             onClick={loadJobs}
             className="inline-flex items-center px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
@@ -149,8 +161,8 @@ export const SchedulePage: React.FC = () => {
                 <th className="px-6 py-3">Mã Job</th>
                 <th className="px-6 py-3">Video</th>
                 <th className="px-6 py-3">Kênh đích</th>
-                <th className="px-6 py-3">Bắt đầu tải lên (VN)</th>
-                <th className="px-6 py-3">Giờ công bố (VN)</th>
+                <th className="px-6 py-3">Bắt đầu tải lên ({displayTimezone === 'Europe/London' ? 'UK' : 'VN'})</th>
+                <th className="px-6 py-3">Giờ công bố ({displayTimezone === 'Europe/London' ? 'UK' : 'VN'})</th>
                 <th className="px-6 py-3">Trạng thái</th>
                 <th className="px-6 py-3">Ưu tiên</th>
                 <th className="px-6 py-3 text-right">Thao tác</th>
@@ -183,14 +195,14 @@ export const SchedulePage: React.FC = () => {
                     <td className="px-6 py-4 text-xs font-medium text-slate-900">
                       <div className="flex items-center">
                         <Clock className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                        {new Date(j.scheduled_upload_at_utc).toLocaleString('vi-VN')}
+                        {new Date(j.scheduled_upload_at_utc).toLocaleString('vi-VN', { timeZone: displayTimezone })}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-xs text-slate-600">
                       {j.publish_at_utc ? (
                         <div className="flex items-center text-emerald-700 font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-500" />
-                          {new Date(j.publish_at_utc).toLocaleString('vi-VN')}
+                          {new Date(j.publish_at_utc).toLocaleString('vi-VN', { timeZone: displayTimezone })}
                         </div>
                       ) : (
                         <span className="text-slate-400">Đăng sau upload</span>
