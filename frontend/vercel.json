@@ -1,8 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/", "destination": "/landing.html" },
-    { "source": "/privacy", "destination": "/privacy/index.html" },
-    { "source": "/terms", "destination": "/terms/index.html" }
+  "routes": [
+    { "src": "/privacy/?", "dest": "/privacy/index.html" },
+    { "src": "/terms/?", "dest": "/terms/index.html" },
+    { "src": "/", "dest": "/landing.html" },
+    { "handle": "filesystem" }
   ]
 }
